@@ -45,6 +45,17 @@ To quantitatively verify why Cov-LDA rebounds after neural adversarial sanitizat
 | **EA+Multi-Adv l=2 [train]** | 4.527 ± 0.973 | 1.089 ± 0.206 | 1.068 | 0.164 | 0.596 | **0.275** |
 | **EA+Multi-Adv l=2 [test]** | 5.146 ± 2.799 | 1.161 ± 0.357 | 1.138 | 0.251 | 0.571 | **0.439** |
 
+## Visual Summary
+
+### 1. Cross-Architecture Evaluation Gap (Run-Level, 3 Seeds)
+![Cross-Architecture Evaluation Gap](figures/fig1_runlevel_evaluation_gap.png)
+
+### 2. Split-Dependent MI Cost vs. Split-Invariant Worst-Case ID
+![Split Dependence](figures/fig2_split_dependence_mi_privacy.png)
+
+### 3. Spatial Covariance Audit (Single Seed, seed=42)
+![Covariance Audit](figures/fig3_covariance_audit.png)
+
 ## Key Findings & Limitations
 - **Near-Ceiling Biometric Leakage in Raw EEG:** Unsanitized signals yield 100.00% subject identification under Cov-LDA and 97.15% under BP-LDA (~108× above the 0.92% chance level), alongside 74.22% MI utility.
 - **EA's Covariance Reduction Is Split-Dependent:** Standalone EA lowers Cov-LDA from 100.00% to 80.18% under the trial-level split, yet slightly increases BP-LDA leakage to 99.70%. Under the stricter run-level (within-session) split (Train: runs 4, 8; Test: run 12), this covariance reduction disappears (EA Cov-LDA: 98.74%, BP-LDA: 99.05%), showing that per-subject whitening fitted on training runs does not fully generalize across inter-run covariance shifts.
