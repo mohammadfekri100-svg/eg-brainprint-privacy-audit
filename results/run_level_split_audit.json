@@ -1,0 +1,19 @@
+{
+  "experiment": "run_level_split_audit",
+  "split": "Train: runs [4, 8] | Test: run [12]",
+  "n_train": 3165,
+  "n_test": 1583,
+  "n_subjects": 106,
+  "results": {
+    "raw_baseline": {
+      "bp_lda": 97.47,
+      "cov_lda": 100.0,
+      "worst_case_id": 100.0
+    },
+    "ea_only": {
+      "bp_lda": 99.05,
+      "cov_lda": 98.74,
+      "worst_case_id": 99.05
+    }
+  }
+}

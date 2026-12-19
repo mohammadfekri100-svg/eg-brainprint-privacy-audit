@@ -23,6 +23,15 @@ Raw Motor Imagery (MI) EEG signals carry strong subject-specific biometric signa
 | **EA + Multi-Adv** | 1.0 | 65.55 ± 2.03 | 18.22 ± 2.73 | 35.50 ± 6.15 | 95.97 ± 0.50 | 99.19 ± 0.22 | **99.19 ± 0.22** | 2.007 ± 0.069 | 1.625 ± 0.024 |
 | **EA + Multi-Adv** | 2.0 | 58.91 ± 1.45 | 13.48 ± 1.37 | 28.39 ± 2.33 | 82.62 ± 2.96 | 98.14 ± 0.46 | **98.14 ± 0.46** | 4.882 ± 0.380 | 2.324 ± 0.089 |
 
+## Run-Level Split Audit (Train: Runs 4, 8 | Test: Run 12)
+
+To address potential trial-level temporal leakage, we additionally evaluated classical attackers under a strict run-level split (`3165` training trials from runs 4 & 8; `1583` test trials from run 12; `106` subjects):
+
+| Condition | BP-LDA ID (%) | Cov-LDA ID (%) | Worst-Case ID (%) |
+| :--- | :---: | :---: | :---: |
+| **Raw Baseline** | 97.47 | 100.00 | **100.00** |
+| **EA Only** | 99.05 | 98.74 | **99.05** |
+
 ## Key Findings & Limitations
 - **Near-Ceiling Biometric Leakage in Raw EEG:** Unsanitized signals yield 100.00% subject identification under Cov-LDA and 97.15% under BP-LDA (~108× above the 0.92% chance level), alongside 74.22% MI utility.
 - **EA Suppresses Covariance Cues but Amplifies Spectral Leakage:** Standalone per-subject EA lowers Cov-LDA from 100.00% to 80.18% and reduces neural attacker accuracy (EEGNet: 64.84%, ShallowConvNet: 69.72%) with modest MI loss (71.51%), yet elevates linear spectral identification (BP-LDA: 97.15% → 99.70%).
@@ -31,6 +40,9 @@ Raw Motor Imagery (MI) EEG signals carry strong subject-specific biometric signa
 - **Scope & Limitations:** Results use a fixed stratified trial-level split across training seeds; evaluating run-level / cross-session splits and incorporating differentiable covariance-level adversaries remain key directions for future work.
 
 ## Repository Structure
+
+> **Note on Result Files:** Only **Phase 5 v2** (`phase5_v2_multiseed_unified.json` / `phase5_v2_summary.txt`) and the supplementary **Run-Level Split Audit** (`run_level_split_audit.json`) form the basis of the paper. Earlier files in `results/` (`phase1`–`phase4`, including `phase3p5_ea.json` and `phase4_multi_adv.json`) are exploratory runs generated under earlier splits and configurations.
+
 - `notebooks/`: Google Colab experimental pipeline.
 - `results/`: JSON logs (`phase5_v2_multiseed_unified.json`), summary tables (`phase5_v2_summary.txt`), and evaluation plots (raw `.npz` cache and `.pt` checkpoints are excluded via `.gitignore`).
 - `requirements.txt`: Python dependencies.

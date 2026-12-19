@@ -1,0 +1,4 @@
+RUN-LEVEL SPLIT AUDIT (Train: runs 4,8 | Test: run 12)
+=================================================================
+Raw Baseline | BP-LDA:  97.47% | Cov-LDA: 100.00% | Worst: 100.00%
+EA Only      | BP-LDA:  99.05% | Cov-LDA:  98.74% | Worst:  99.05%
