@@ -1,39 +1,40 @@
-# Auditing Adversarial and Spatial Whitening Defenses Against EEG Brainprint Identification
+# Auditing Adversarial and Spatial Whitening Defenses Against EEG Brainprint Identification in Motor Imagery
 
-> **Status:** Preliminary results (single-seed, `seed=42`). Multi-seed evaluation (3+ seeds), unified baseline re-evaluation, and additional spectral/covariance attackers are currently in progress.
+**Status:** Phase 5 v2 unified 3-seed audit completed (`seeds = [42, 100, 2024]`, fixed stratified split `3,441 / 492 / 984`). Full JSON logs and summary tables are available in `results/`.
 
 ## Overview
-Raw EEG signals contain strong subject-specific biometric signatures (*brainprints*). This repository audits privacy-preserving EEG sanitization for Motor Imagery (MI) Brain-Computer Interfaces (BCIs) on **PhysioNet EEGMMIDB** (109 subjects, 64 channels, 160 Hz) across:
-- **Spatial Whitening:** Per-subject Euclidean Alignment (EA).
-- **Adversarial Sanitization:** Residual spatio-temporal sanitizer trained with Gradient Reversal Layers (GRL) under single- and multi-adversary (`EEGNet` + `ShallowConvNet`) objectives.
-- **Cross-Architecture Post-hoc Auditing:** Fresh attackers trained from scratch: `EEGNet`, `ShallowConvNet`, and handcrafted log-band-power Shrinkage `LDA` (`BP-LDA`).
+Raw Motor Imagery (MI) EEG signals carry strong subject-specific biometric signatures (*brainprints*). This repository audits privacy-preserving EEG sanitization on **PhysioNet EEGMMIDB** (109 subjects, 64 channels, 160 Hz, 4,917 trials; chance identification level = 0.92%) across:
 
-## Preliminary Results — Phase 4 (Test Set, Single Seed)
+- **Spatial Whitening:** Per-subject Euclidean Alignment (EA), strictly fitted on training trials only to prevent test-set data leakage.
+- **Adversarial Sanitization:** Residual spatio-temporal sanitizer (zero-initialized output layer, fidelity regularization $\mu = 0.1$, 10-epoch GRL ramp-up) trained with Gradient Reversal Layers (GRL) under a multi-adversary objective (**EEGNet + ShallowConvNet**).
+- **Unified Cross-Architecture Post-hoc Auditing:** Fresh attackers trained from scratch on sanitized outputs across four attacker families:
+  1. **EEGNet** (compact spatio-temporal CNN)
+  2. **ShallowConvNet** (band-power-inspired CNN)
+  3. **BP-LDA** (handcrafted log-band-power Shrinkage LDA across $\delta, \theta, \alpha, \beta, \gamma$)
+  4. **Cov-LDA** (Riemannian log-Euclidean spatial covariance Shrinkage LDA)
 
-| Condition | $\lambda$ | MI Utility (%) | EEGNet ID (%) | ShallowConvNet ID (%) | BP-LDA ID (%) | Worst-Case ID (%) | Fidelity MSE |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Raw Baseline** | — | 78.18 | 97.43 | 96.88 | 97.15 | 97.43 | — |
-| **EA Only** | — | 73.71 | 76.96 | 93.22 | **99.86** | 99.86 | — |
-| **Multi-Adv (Raw)** | 0.5 | 76.96 | 79.00 | 96.48 | 98.51 | 98.51 | 1.3813 |
-| **Multi-Adv (Raw)** | 1.0 | 74.66 | 68.16 | 94.58 | 96.88 | 96.88 | 2.4516 |
-| **Multi-Adv (Raw)** | 2.0 | 66.80 | 59.89 | 88.89 | 94.58 | 94.58 | 4.4283 |
-| **EA + Multi-Adv** | 0.5 | 68.43 | 17.21 | 77.10 | 97.02 | 97.02 | 1.7186 |
-| **EA + Multi-Adv** | 1.0 | 65.45 | 18.97 | 63.55 | 87.53 | 87.53 | 3.5933 |
-| **EA + Multi-Adv** | 2.0 | 63.96 | 12.47 | 46.61 | 67.34 | 67.34 | 6.8498 |
+## Unified 3-Seed Results — Phase 5 v2 (Test Set, Mean ± Std)
 
-### Key Preliminary Observations & Limitations
-- **Substantial Utility–Privacy Trade-off:** Under the strongest setting (`EA + Multi-Adv`, $\lambda=2.0$), worst-case attacker accuracy drops from 97.43% to 67.34% (still ~73× above the 0.92% chance level), at the cost of a ~14.2 percentage-point drop in MI accuracy relative to Raw (78.18% → 63.96%) and severe signal distortion (`MSE = 6.85` on unit-variance EA signals).
-- **EA Amplifies Linear Spectral Leakage:** Applying EA alone *increased* `BP-LDA` identification accuracy from 97.15% to 99.86%, indicating that spatial whitening can make relative band-power identity cues more salient to linear spectral classifiers.
-- **Ongoing Methodological Fixes:**
-  1. Multi-seed runs (≥ 3 seeds) to quantify variance.
-  2. Unified baseline re-evaluation using the exact same `eval_posthoc_nn` protocol.
-  3. Adding a covariance-based attacker (e.g., Riemannian Tangent Space / Covariance LDA).
-  4. Addressing potential temporal/recording-session leakage from random trial-level splitting (evaluating run-level splits).
+| Condition | $\lambda$ | MI Utility (%) | EEGNet ID (%) | ShallowConvNet ID (%) | BP-LDA ID (%) | Cov-LDA ID (%) | Worst-Case ID (%) | nMSE | Output Std |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Raw Baseline** | 0.0 | 74.22 ± 0.60 | 91.77 ± 1.30 | 92.92 ± 1.61 | 97.15 ± 0.00 | 100.00 ± 0.00 | **100.00 ± 0.00** | 0.000 ± 0.000 | 1.000 ± 0.000 |
+| **EA Only** | 0.0 | 71.51 ± 2.62 | 64.84 ± 5.26 | 69.72 ± 6.30 | 99.70 ± 0.00 | 80.18 ± 0.00 | **99.70 ± 0.00** | 0.000 ± 0.000 | 1.001 ± 0.000 |
+| **Multi-Adv (Raw)** | 2.0 | 66.36 ± 1.70 | 50.64 ± 1.61 | 74.36 ± 1.35 | 95.93 ± 0.33 | 100.00 ± 0.00 | **100.00 ± 0.00** | 4.104 ± 0.308 | 1.930 ± 0.054 |
+| **EA + Multi-Adv** | 1.0 | 65.55 ± 2.03 | 18.22 ± 2.73 | 35.50 ± 6.15 | 95.97 ± 0.50 | 99.19 ± 0.22 | **99.19 ± 0.22** | 2.007 ± 0.069 | 1.625 ± 0.024 |
+| **EA + Multi-Adv** | 2.0 | 58.91 ± 1.45 | 13.48 ± 1.37 | 28.39 ± 2.33 | 82.62 ± 2.96 | 98.14 ± 0.46 | **98.14 ± 0.46** | 4.882 ± 0.380 | 2.324 ± 0.089 |
+
+## Key Findings & Limitations
+- **Near-Ceiling Biometric Leakage in Raw EEG:** Unsanitized signals yield 100.00% subject identification under Cov-LDA and 97.15% under BP-LDA (~108× above the 0.92% chance level), alongside 74.22% MI utility.
+- **EA Suppresses Covariance Cues but Amplifies Spectral Leakage:** Standalone per-subject EA lowers Cov-LDA from 100.00% to 80.18% and reduces neural attacker accuracy (EEGNet: 64.84%, ShallowConvNet: 69.72%) with modest MI loss (71.51%), yet elevates linear spectral identification (BP-LDA: 97.15% → 99.70%).
+- **Covariance Rebound Under Neural Adversarial Sanitization:** Combining EA with multi-adversarial GRL ($\lambda = 2.0$) strongly suppresses neural attackers (EEGNet: 13.48%, ShallowConvNet: 28.39%), but disrupts EA's spatial whitening—causing Cov-LDA accuracy to rebound from 80.18% back to **99.19%** ($\lambda = 1.0$) and **98.14%** ($\lambda = 2.0$).
+- **Severe Utility–Fidelity Cost Without Worst-Case Privacy:** At $\lambda = 2.0$, worst-case identification remains at 98.14% despite a 15.31 percentage-point drop in MI accuracy (74.22% → 58.91%) and substantial waveform distortion ($\text{nMSE} = 4.882$, $\text{std} = 2.324$).
+- **Scope & Limitations:** Results use a fixed stratified trial-level split across training seeds; evaluating run-level / cross-session splits and incorporating differentiable covariance-level adversaries remain key directions for future work.
 
 ## Repository Structure
 - `notebooks/`: Google Colab experimental pipeline.
-- `results/`: JSON logs and evaluation plots (raw `.npz` cache and `.pt` checkpoints are excluded via `.gitignore`).
+- `results/`: JSON logs (`phase5_v2_multiseed_unified.json`), summary tables (`phase5_v2_summary.txt`), and evaluation plots (raw `.npz` cache and `.pt` checkpoints are excluded via `.gitignore`).
 - `requirements.txt`: Python dependencies.
 
-## Author
-**Mohammad Reza Fekri** — Department of Sports Engineering, University of Tehran.
+## Authors
+- **Mohammad Reza Fekri** — Department of Sports Engineering, Faculty of Engineering Sciences, University of Tehran.
+- **Monire SadrBazaz** — Department of Computer Engineering (Artificial Intelligence), Tarbiat Modares University.
