@@ -1,0 +1,44 @@
+[
+  {
+    "lambda": 0.0,
+    "test_mi": 76.69,
+    "test_id_online": 92.28,
+    "x_san_std": 1.008,
+    "fidelity_mse": 0.0459
+  },
+  {
+    "lambda": 0.2,
+    "test_mi": 77.91,
+    "test_id_online": 28.86,
+    "x_san_std": 0.955,
+    "fidelity_mse": 1.5105
+  },
+  {
+    "lambda": 0.5,
+    "test_mi": 78.73,
+    "test_id_online": 24.8,
+    "x_san_std": 1.351,
+    "fidelity_mse": 1.5803
+  },
+  {
+    "lambda": 1.0,
+    "test_mi": 72.76,
+    "test_id_online": 15.45,
+    "x_san_std": 1.318,
+    "fidelity_mse": 2.0171
+  },
+  {
+    "lambda": 2.0,
+    "test_mi": 73.85,
+    "test_id_online": 13.14,
+    "x_san_std": 1.638,
+    "fidelity_mse": 3.0654
+  },
+  {
+    "lambda": 5.0,
+    "test_mi": 73.71,
+    "test_id_online": 13.41,
+    "x_san_std": 1.874,
+    "fidelity_mse": 3.9737
+  }
+]

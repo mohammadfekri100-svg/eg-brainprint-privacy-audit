@@ -1,0 +1,14 @@
+{
+  "chance_mi": 50.0,
+  "chance_id": 0.92,
+  "utility_mi": {
+    "val_acc": 77.51,
+    "test_acc": 78.18,
+    "test_f1": 78.18
+  },
+  "attacker_id": {
+    "val_acc": 97.15,
+    "test_acc": 97.43,
+    "test_f1": 97.28
+  }
+}

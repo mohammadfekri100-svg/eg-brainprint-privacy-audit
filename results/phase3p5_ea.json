@@ -1,0 +1,45 @@
+{
+  "ea_only": {
+    "mi": 73.71,
+    "id_eegnet": 76.96,
+    "id_shallow": 93.22
+  },
+  "ea_plus_sanitizer": [
+    {
+      "lambda": 0.0,
+      "mi": 70.73,
+      "id_eegnet": 63.96,
+      "id_shallow": 91.33
+    },
+    {
+      "lambda": 0.2,
+      "mi": 69.38,
+      "id_eegnet": 40.79,
+      "id_shallow": 83.74
+    },
+    {
+      "lambda": 0.5,
+      "mi": 67.48,
+      "id_eegnet": 32.11,
+      "id_shallow": 81.03
+    },
+    {
+      "lambda": 1.0,
+      "mi": 66.53,
+      "id_eegnet": 28.59,
+      "id_shallow": 77.91
+    },
+    {
+      "lambda": 2.0,
+      "mi": 64.23,
+      "id_eegnet": 28.46,
+      "id_shallow": 74.93
+    },
+    {
+      "lambda": 5.0,
+      "mi": 61.79,
+      "id_eegnet": 33.47,
+      "id_shallow": 80.08
+    }
+  ]
+}
