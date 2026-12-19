@@ -23,15 +23,15 @@ Raw Motor Imagery (MI) EEG signals carry strong subject-specific biometric signa
 | **EA + Multi-Adv** | 1.0 | 65.55 ± 2.03 | 18.22 ± 2.73 | 35.50 ± 6.15 | 95.97 ± 0.50 | 99.19 ± 0.22 | **99.19 ± 0.22** | 2.007 ± 0.069 | 1.625 ± 0.024 |
 | **EA + Multi-Adv** | 2.0 | 58.91 ± 1.45 | 13.48 ± 1.37 | 28.39 ± 2.33 | 82.62 ± 2.96 | 98.14 ± 0.46 | **98.14 ± 0.46** | 4.882 ± 0.380 | 2.324 ± 0.089 |
 
-## Run-Level Split Audit (Train: Runs 4, 8 | Test: Run 12)
+## Run-Level Split Audit (Train/Val: Runs 4, 8 | Test: Run 12)
 
-To address potential trial-level temporal leakage, we additionally evaluated classical attackers under a strict run-level split (`3165` training trials from runs 4 & 8; `1583` test trials from run 12; `106` subjects):
+Run-level (within-session; cross-session generalization remains untested) split: `2769` train, `396` val (runs 4 & 8), `1583` test (run 12), `106` subjects (chance: `0.94%`), single seed (`42`).
 
-| Condition | BP-LDA ID (%) | Cov-LDA ID (%) | Worst-Case ID (%) |
-| :--- | :---: | :---: | :---: |
-| **Raw Baseline** | 97.47 | 100.00 | **100.00** |
-| **EA Only** | 99.05 | 98.74 | **99.05** |
-
+| Condition | MI Utility (%) | EEGNet ID (%) | ShallowConvNet ID (%) | BP-LDA ID (%) | Cov-LDA ID (%) | Worst-Case ID (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Raw Baseline** | 81.55 | 59.95 | 87.43 | 97.98 | 100.00 | **100.00** |
+| **EA Only** | 79.41 | 30.45 | 71.64 | 98.99 | 98.42 | **98.99** |
+| **EA + Multi-Adv (λ=2.0)** | 79.66 | 6.95 | 24.38 | 90.52 | 98.67 | **98.67** |
 ## Covariance Rebound Audit (Log-Euclidean Dispersion)
 
 To quantitatively verify why Cov-LDA rebounds after neural adversarial sanitization, we measure per-subject mean covariance deviation from identity ($\|R_s - I\|_F / \sqrt{C}$), scale-normalized deviation, off-diagonal energy, and the Log-Euclidean between/within-subject dispersion ratio:

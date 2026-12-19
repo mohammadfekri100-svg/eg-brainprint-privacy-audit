@@ -1,0 +1,5 @@
+FULL RUN-LEVEL AUDIT (Train/Val: runs 4,8 | Test: run 12 | N_ID=106 | seed=42)
+===============================================================================================
+Raw Baseline             | MI: 81.55% | EEGNet:  59.95% | Shallow:  87.43% | BP-LDA:  97.98% | Cov-LDA: 100.00% | Worst: 100.00%
+EA Only                  | MI: 79.41% | EEGNet:  30.45% | Shallow:  71.64% | BP-LDA:  98.99% | Cov-LDA:  98.42% | Worst:  98.99%
+EA + Multi-Adv (λ=2.0)   | MI: 79.66% | EEGNet:   6.95% | Shallow:  24.38% | BP-LDA:  90.52% | Cov-LDA:  98.67% | Worst:  98.67%

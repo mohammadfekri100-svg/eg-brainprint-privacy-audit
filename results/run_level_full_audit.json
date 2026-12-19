@@ -1,0 +1,40 @@
+{
+  "split": "Run-level (within-session) | Train/Val: runs [4,8] | Test: run [12]",
+  "seed": 42,
+  "n_subjects": 106,
+  "n_train": 2769,
+  "n_val": 396,
+  "n_test": 1583,
+  "results": {
+    "Raw Baseline": {
+      "mi_posthoc": 81.55,
+      "id_eegnet": 59.95,
+      "id_shallow": 87.43,
+      "id_bp_lda": 97.98,
+      "id_cov_lda": 100.0,
+      "worst_case_id": 100.0,
+      "nmse": 0.0,
+      "x_san_std": 0.9908
+    },
+    "EA Only": {
+      "mi_posthoc": 79.41,
+      "id_eegnet": 30.45,
+      "id_shallow": 71.64,
+      "id_bp_lda": 98.99,
+      "id_cov_lda": 98.42,
+      "worst_case_id": 98.99,
+      "nmse": 0.0,
+      "x_san_std": 1.0524
+    },
+    "EA + Multi-Adv (\u03bb=2.0)": {
+      "mi_posthoc": 79.66,
+      "id_eegnet": 6.95,
+      "id_shallow": 24.38,
+      "id_bp_lda": 90.52,
+      "id_cov_lda": 98.67,
+      "worst_case_id": 98.67,
+      "nmse": 3.6235,
+      "x_san_std": 2.1332
+    }
+  }
+}
