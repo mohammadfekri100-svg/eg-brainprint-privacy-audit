@@ -1,0 +1,69 @@
+{
+  "baselines_bp_lda": {
+    "raw": 97.15,
+    "ea_only": 99.86
+  },
+  "runs": [
+    {
+      "condition": "multi_raw",
+      "lambda": 0.5,
+      "seed": 42,
+      "mi_posthoc": 76.96,
+      "id_eegnet": 79.0,
+      "id_shallow": 96.48,
+      "id_bp_lda": 98.51,
+      "fidelity_mse": 1.3813
+    },
+    {
+      "condition": "multi_ea",
+      "lambda": 0.5,
+      "seed": 42,
+      "mi_posthoc": 68.43,
+      "id_eegnet": 17.21,
+      "id_shallow": 77.1,
+      "id_bp_lda": 97.02,
+      "fidelity_mse": 1.7186
+    },
+    {
+      "condition": "multi_raw",
+      "lambda": 1.0,
+      "seed": 42,
+      "mi_posthoc": 74.66,
+      "id_eegnet": 68.16,
+      "id_shallow": 94.58,
+      "id_bp_lda": 96.88,
+      "fidelity_mse": 2.4516
+    },
+    {
+      "condition": "multi_ea",
+      "lambda": 1.0,
+      "seed": 42,
+      "mi_posthoc": 65.45,
+      "id_eegnet": 18.97,
+      "id_shallow": 63.55,
+      "id_bp_lda": 87.53,
+      "fidelity_mse": 3.5933
+    },
+    {
+      "condition": "multi_raw",
+      "lambda": 2.0,
+      "seed": 42,
+      "mi_posthoc": 66.8,
+      "id_eegnet": 59.89,
+      "id_shallow": 88.89,
+      "id_bp_lda": 94.58,
+      "fidelity_mse": 4.4283
+    },
+    {
+      "condition": "multi_ea",
+      "lambda": 2.0,
+      "seed": 42,
+      "mi_posthoc": 63.96,
+      "id_eegnet": 12.47,
+      "id_shallow": 46.61,
+      "id_bp_lda": 67.34,
+      "x_san_std": 2.726,
+      "fidelity_mse": 6.8498
+    }
+  ]
+}
