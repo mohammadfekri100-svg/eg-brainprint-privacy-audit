@@ -32,6 +32,19 @@ To address potential trial-level temporal leakage, we additionally evaluated cla
 | **Raw Baseline** | 97.47 | 100.00 | **100.00** |
 | **EA Only** | 99.05 | 98.74 | **99.05** |
 
+## Covariance Rebound Audit (Log-Euclidean Dispersion)
+
+To quantitatively verify why Cov-LDA rebounds after neural adversarial sanitization, we measure per-subject mean covariance deviation from identity ($\|R_s - I\|_F / \sqrt{C}$), scale-normalized deviation, off-diagonal energy, and the Log-Euclidean between/within-subject dispersion ratio:
+
+| Condition (Split) | $\|R_s - I\|_F / \sqrt{C}$ | Scale-Norm $\|\tilde{R}_s - I\|_F / \sqrt{C}$ | Off-Diag | Between | Within | Between/Within |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Raw [train]** | 4.839 ± 0.558 | 4.839 ± 0.558 | 4.839 | 1.270 | 0.651 | **1.949** |
+| **Raw [test]** | 4.842 ± 0.545 | 4.842 ± 0.545 | 4.842 | 1.281 | 0.623 | **2.057** |
+| **EA only [train]** | 0.004 ± 0.003 | 0.003 ± 0.003 | 0.002 | 0.174 | 0.746 | **0.234** |
+| **EA only [test]** | 0.328 ± 0.230 | 0.307 ± 0.189 | 0.270 | 0.323 | 0.712 | **0.453** |
+| **EA+Multi-Adv l=2 [train]** | 4.527 ± 0.973 | 1.089 ± 0.206 | 1.068 | 0.164 | 0.596 | **0.275** |
+| **EA+Multi-Adv l=2 [test]** | 5.146 ± 2.799 | 1.161 ± 0.357 | 1.138 | 0.251 | 0.571 | **0.439** |
+
 ## Key Findings & Limitations
 - **Near-Ceiling Biometric Leakage in Raw EEG:** Unsanitized signals yield 100.00% subject identification under Cov-LDA and 97.15% under BP-LDA (~108× above the 0.92% chance level), alongside 74.22% MI utility.
 - **EA's Covariance Reduction Is Split-Dependent:** Standalone EA lowers Cov-LDA from 100.00% to 80.18% under the trial-level split, yet slightly increases BP-LDA leakage to 99.70%. Under the stricter run-level (within-session) split (Train: runs 4, 8; Test: run 12), this covariance reduction disappears (EA Cov-LDA: 98.74%, BP-LDA: 99.05%), showing that per-subject whitening fitted on training runs does not fully generalize across inter-run covariance shifts.

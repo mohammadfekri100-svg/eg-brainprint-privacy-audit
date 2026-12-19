@@ -1,0 +1,68 @@
+{
+  "Raw [train]": {
+    "raw_mean": 4.8394,
+    "raw_std": 0.5581,
+    "norm_mean": 4.8394,
+    "norm_std": 0.5581,
+    "offdiag": 4.8394,
+    "between": 1.2699,
+    "within": 0.6515,
+    "ratio": 1.9492,
+    "n_subjects": 109
+  },
+  "Raw [test]": {
+    "raw_mean": 4.8424,
+    "raw_std": 0.5447,
+    "norm_mean": 4.8424,
+    "norm_std": 0.5447,
+    "offdiag": 4.8424,
+    "between": 1.2807,
+    "within": 0.6226,
+    "ratio": 2.0572,
+    "n_subjects": 109
+  },
+  "EA only [train]": {
+    "raw_mean": 0.0036,
+    "raw_std": 0.0034,
+    "norm_mean": 0.0034,
+    "norm_std": 0.0032,
+    "offdiag": 0.0024,
+    "between": 0.1743,
+    "within": 0.7464,
+    "ratio": 0.2335,
+    "n_subjects": 109
+  },
+  "EA only [test]": {
+    "raw_mean": 0.3283,
+    "raw_std": 0.2298,
+    "norm_mean": 0.3069,
+    "norm_std": 0.1885,
+    "offdiag": 0.2704,
+    "between": 0.3227,
+    "within": 0.7123,
+    "ratio": 0.4531,
+    "n_subjects": 109
+  },
+  "EA+Multi-Adv l=2 [train]": {
+    "raw_mean": 4.5271,
+    "raw_std": 0.9728,
+    "norm_mean": 1.0891,
+    "norm_std": 0.2065,
+    "offdiag": 1.0677,
+    "between": 0.1639,
+    "within": 0.5963,
+    "ratio": 0.2749,
+    "n_subjects": 109
+  },
+  "EA+Multi-Adv l=2 [test]": {
+    "raw_mean": 5.1457,
+    "raw_std": 2.7987,
+    "norm_mean": 1.1613,
+    "norm_std": 0.3571,
+    "offdiag": 1.1384,
+    "between": 0.2505,
+    "within": 0.5708,
+    "ratio": 0.4389,
+    "n_subjects": 109
+  }
+}

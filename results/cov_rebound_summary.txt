@@ -1,0 +1,8 @@
+COVARIANCE WHITENING & REBOUND AUDIT (Log-Euclidean Dispersion)
+===================================================================================================================
+Raw [train]                | ||R-I||: 4.839±0.558 | scale-norm: 4.839±0.558 | offdiag: 4.839 | between: 1.270 | within: 0.651 | between/within: 1.949
+Raw [test]                 | ||R-I||: 4.842±0.545 | scale-norm: 4.842±0.545 | offdiag: 4.842 | between: 1.281 | within: 0.623 | between/within: 2.057
+EA only [train]            | ||R-I||: 0.004±0.003 | scale-norm: 0.003±0.003 | offdiag: 0.002 | between: 0.174 | within: 0.746 | between/within: 0.234
+EA only [test]             | ||R-I||: 0.328±0.230 | scale-norm: 0.307±0.189 | offdiag: 0.270 | between: 0.323 | within: 0.712 | between/within: 0.453
+EA+Multi-Adv l=2 [train]   | ||R-I||: 4.527±0.973 | scale-norm: 1.089±0.207 | offdiag: 1.068 | between: 0.164 | within: 0.596 | between/within: 0.275
+EA+Multi-Adv l=2 [test]    | ||R-I||: 5.146±2.799 | scale-norm: 1.161±0.357 | offdiag: 1.138 | between: 0.251 | within: 0.571 | between/within: 0.439
