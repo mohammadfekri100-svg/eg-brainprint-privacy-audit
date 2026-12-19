@@ -1,0 +1,207 @@
+{
+  "split": "Run-level (within-session) | Train/Val: runs [4,8] | Test: run [12]",
+  "seeds": [
+    42,
+    123,
+    456
+  ],
+  "n_subjects": 106,
+  "excluded_subjects_1based": [
+    88,
+    92,
+    100
+  ],
+  "n_train": 2769,
+  "n_val": 396,
+  "n_test": 1583,
+  "per_seed": {
+    "42": {
+      "Raw Baseline": {
+        "mi_posthoc": 81.55,
+        "id_eegnet": 59.95,
+        "id_shallow": 87.43,
+        "id_bp_lda": 97.98,
+        "id_cov_lda": 100.0,
+        "worst_case_id": 100.0,
+        "nmse": 0.0,
+        "x_san_std": 0.9908
+      },
+      "EA Only": {
+        "mi_posthoc": 79.41,
+        "id_eegnet": 30.45,
+        "id_shallow": 71.64,
+        "id_bp_lda": 98.99,
+        "id_cov_lda": 98.42,
+        "worst_case_id": 98.99,
+        "nmse": 0.0,
+        "x_san_std": 1.0524
+      },
+      "EA + Multi-Adv (\u03bb=2.0)": {
+        "mi_posthoc": 79.66,
+        "id_eegnet": 6.95,
+        "id_shallow": 24.38,
+        "id_bp_lda": 90.52,
+        "id_cov_lda": 98.67,
+        "worst_case_id": 98.67,
+        "nmse": 3.6235,
+        "x_san_std": 2.1332
+      }
+    },
+    "123": {
+      "Raw Baseline": {
+        "mi_posthoc": 80.29,
+        "id_eegnet": 63.23,
+        "id_shallow": 85.47,
+        "id_bp_lda": 97.98,
+        "id_cov_lda": 100.0,
+        "worst_case_id": 100.0,
+        "nmse": 0.0,
+        "x_san_std": 0.9908
+      },
+      "EA Only": {
+        "mi_posthoc": 77.83,
+        "id_eegnet": 25.77,
+        "id_shallow": 67.91,
+        "id_bp_lda": 98.99,
+        "id_cov_lda": 98.42,
+        "worst_case_id": 98.99,
+        "nmse": 0.0,
+        "x_san_std": 1.0524
+      },
+      "EA + Multi-Adv (\u03bb=2.0)": {
+        "mi_posthoc": 78.65,
+        "id_eegnet": 12.57,
+        "id_shallow": 32.34,
+        "id_bp_lda": 91.85,
+        "id_cov_lda": 98.42,
+        "worst_case_id": 98.42,
+        "nmse": 4.504,
+        "x_san_std": 2.336
+      }
+    },
+    "456": {
+      "Raw Baseline": {
+        "mi_posthoc": 80.99,
+        "id_eegnet": 70.18,
+        "id_shallow": 87.3,
+        "id_bp_lda": 97.98,
+        "id_cov_lda": 100.0,
+        "worst_case_id": 100.0,
+        "nmse": 0.0,
+        "x_san_std": 0.9908
+      },
+      "EA Only": {
+        "mi_posthoc": 79.97,
+        "id_eegnet": 38.34,
+        "id_shallow": 75.68,
+        "id_bp_lda": 98.99,
+        "id_cov_lda": 98.42,
+        "worst_case_id": 98.99,
+        "nmse": 0.0,
+        "x_san_std": 1.0524
+      },
+      "EA + Multi-Adv (\u03bb=2.0)": {
+        "mi_posthoc": 79.66,
+        "id_eegnet": 19.33,
+        "id_shallow": 29.44,
+        "id_bp_lda": 87.3,
+        "id_cov_lda": 98.93,
+        "worst_case_id": 98.93,
+        "nmse": 6.0186,
+        "x_san_std": 2.6654
+      }
+    }
+  },
+  "summary_mean_std": {
+    "Raw Baseline": {
+      "mi_posthoc": {
+        "mean": 80.94,
+        "std": 0.63
+      },
+      "id_eegnet": {
+        "mean": 64.45,
+        "std": 5.22
+      },
+      "id_shallow": {
+        "mean": 86.73,
+        "std": 1.1
+      },
+      "id_bp_lda": {
+        "mean": 97.98,
+        "std": 0.0
+      },
+      "id_cov_lda": {
+        "mean": 100.0,
+        "std": 0.0
+      },
+      "worst_case_id": {
+        "mean": 100.0,
+        "std": 0.0
+      },
+      "nmse": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "EA Only": {
+      "mi_posthoc": {
+        "mean": 79.07,
+        "std": 1.11
+      },
+      "id_eegnet": {
+        "mean": 31.52,
+        "std": 6.35
+      },
+      "id_shallow": {
+        "mean": 71.74,
+        "std": 3.89
+      },
+      "id_bp_lda": {
+        "mean": 98.99,
+        "std": 0.0
+      },
+      "id_cov_lda": {
+        "mean": 98.42,
+        "std": 0.0
+      },
+      "worst_case_id": {
+        "mean": 98.99,
+        "std": 0.0
+      },
+      "nmse": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "EA + Multi-Adv (\u03bb=2.0)": {
+      "mi_posthoc": {
+        "mean": 79.32,
+        "std": 0.58
+      },
+      "id_eegnet": {
+        "mean": 12.95,
+        "std": 6.2
+      },
+      "id_shallow": {
+        "mean": 28.72,
+        "std": 4.03
+      },
+      "id_bp_lda": {
+        "mean": 89.89,
+        "std": 2.34
+      },
+      "id_cov_lda": {
+        "mean": 98.67,
+        "std": 0.26
+      },
+      "worst_case_id": {
+        "mean": 98.67,
+        "std": 0.26
+      },
+      "nmse": {
+        "mean": 4.72,
+        "std": 1.21
+      }
+    }
+  }
+}
