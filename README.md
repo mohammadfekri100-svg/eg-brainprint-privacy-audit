@@ -63,3 +63,25 @@ Within-session random trial-level split (`2769` train, `396` val, `1583` test tr
 * `results/run_level_3seed_audit.json` — 3-seed run-level audit (`N=106`, `ddof=1`).
 * `results/trial_level_matched_3seed_audit.json` — 3-seed matched trial-level audit (`N=106`, `ddof=1`).
 * `figures/` — 300 DPI `.png` and vector `.pdf` figures for publication.
+
+<!-- AUDIT_TABLES:START -->
+## 3-Seed Audit Summary (Auto-Generated from JSON)
+
+### Run-Level Split (3 seeds, N=106)
+Source: `results/run_level_3seed_audit.json`
+
+| Condition | MI Utility (%) | EEGNet (%) | ShallowConvNet (%) | BP-LDA (%) | Cov-LDA (%) | Worst-Case (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| Raw Baseline | 80.94 ± 0.63 | 64.45 ± 5.22 | 86.73 ± 1.10 | 97.98 ± 0.00 | 100.00 ± 0.00 | 100.00 ± 0.00 |
+| EA Only | 79.07 ± 1.11 | 31.52 ± 6.35 | 71.74 ± 3.89 | 98.99 ± 0.00 | 98.42 ± 0.00 | 98.99 ± 0.00 |
+| EA + Multi-Adv (λ=2.0) | 79.32 ± 0.58 | 12.95 ± 6.20 | 28.72 ± 4.03 | 89.89 ± 2.34 | 98.67 ± 0.26 | 98.67 ± 0.26 |
+
+### Matched Trial-Level Split (3 seeds, N=106)
+Source: `results/trial_level_matched_3seed_audit.json`
+
+| Condition | MI Utility (%) | EEGNet (%) | ShallowConvNet (%) | BP-LDA (%) | Cov-LDA (%) | Worst-Case (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| Raw Baseline | 81.68 ± 0.35 | 70.29 ± 4.74 | 91.96 ± 1.33 | 99.56 ± 0.00 | 100.00 ± 0.00 | 100.00 ± 0.00 |
+| EA Only | 79.77 ± 0.29 | 33.15 ± 8.67 | 75.83 ± 12.95 | 100.00 ± 0.00 | 96.59 ± 0.00 | 100.00 ± 0.00 |
+| EA + Multi-Adv (λ=2.0) | 78.84 ± 0.83 | 13.96 ± 4.35 | 40.35 ± 7.17 | 97.64 ± 1.83 | 99.77 ± 0.13 | 99.79 ± 0.10 |
+<!-- AUDIT_TABLES:END -->
