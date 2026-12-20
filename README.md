@@ -85,3 +85,13 @@ Source: `results/trial_level_matched_3seed_audit.json`
 | EA Only | 79.77 ± 0.29 | 33.15 ± 8.67 | 75.83 ± 12.95 | 100.00 ± 0.00 | 96.59 ± 0.00 | 100.00 ± 0.00 |
 | EA + Multi-Adv (λ=2.0) | 78.84 ± 0.83 | 13.96 ± 4.35 | 40.35 ± 7.17 | 97.64 ± 1.83 | 99.77 ± 0.13 | 99.79 ± 0.10 |
 <!-- AUDIT_TABLES:END -->
+
+## Matched Band-Limited Noise Control (3-Seed Audit)
+
+To verify that adversarial sanitization is not equivalent to unstructured signal corruption, we inject band-limited (1–40 Hz) Gaussian noise onto EA-aligned signals matched per-trial to the exact `nMSE` budget of `EA + Multi-Adv (λ=2.0)` (`N=106`, 4,767 trials, 3 seeds):
+
+| Condition | Realized `nMSE` | MI Utility (%) | EEGNet ID (%) | ShallowConvNet ID (%) | BP-LDA ID (%) | Cov-LDA ID (%) | Worst-Case ID (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **EA + Band-Limited Noise (Matched nMSE)** | 4.04 ± 1.07 | 50.66 ± 0.73 | 1.13 ± 0.33 | 2.31 ± 1.17 | 73.63 ± 15.02 | 3.06 ± 1.23 | **73.63 ± 15.02** (BP-LDA) |
+
+* **Takeaway:** Matched unstructured noise collapses MI utility to chance (50.66%) and drives neural attackers and Cov-LDA near chance (1.13–3.06%), yet handcrafted spectral `BP-LDA` still recovers **73.63 ± 15.02%** subject identity.

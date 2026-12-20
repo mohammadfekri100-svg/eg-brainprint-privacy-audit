@@ -7,6 +7,7 @@ Usage (Colab):  !python scripts/run_noise_control.py --noise band
 Options:        --noise band|white   --split-seed 42   --force   --fresh
 """
 import os, sys, json, gc, random, time, argparse
+import math
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,7 +47,14 @@ names = [s[0] for s in stages]
 nm = lambda prefix: next(n for n in names if n.startswith(prefix))
 
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torch.utils.data import TensorDataset, DataLoader
 from sklearn.model_selection import StratifiedShuffleSplit
+from sklearn.preprocessing import StandardScaler
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.metrics import accuracy_score
+from scipy.signal import welch
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 P.log(f"device: {device} | noise mode: {args.noise} | seeds: {seeds}")
 
@@ -154,7 +162,7 @@ P.end()
 # ---------------- 6..) seeds (resume-able) ----------------
 partial = {}
 if os.path.exists(PART) and not args.fresh:
-    partial = json.load(open(PART, encoding="utf-8")); P.log(f"[resume] found seeds {list(partial)}")
+    raw_p = json.load(open(PART, encoding="utf-8")); partial = raw_p.get("per_seed", raw_p); P.log(f"[resume] found seeds {list(partial)}")
 out = dict(condition=f"EA + {args.noise} Gaussian noise (matched nMSE)", seeds=seeds,
            sanity=dict(bp_raw=round(float(bp_raw), 2), cov_ea=round(float(cov_ea), 2)), per_seed=partial)
 os.makedirs("results", exist_ok=True)
@@ -170,7 +178,7 @@ for seed in seeds:
     met["target_nmse"] = round(float(target), 4); met["realized_nmse"] = round(float(realized.mean()), 4)
     partial[str(seed)] = met
     json.dump(out, open(PART, "w", encoding="utf-8"), indent=2)          # save after every seed
-    P.log(f"seed={seed} | nMSE={met['realized_nmse']:.3f} | MI={met['mi_acc']:.2f} | EEG={met['id_eegnet']:.2f} | "
+    P.log(f"seed={seed} | nMSE={met['realized_nmse']:.3f} | MI={met['mi_posthoc']:.2f} | EEG={met['id_eegnet']:.2f} | "
           f"Shl={met['id_shallow']:.2f} | BP={met['id_bp_lda']:.2f} | Cov={met['id_cov_lda']:.2f} | "
           f"Worst={met['worst_case_id']:.2f} ({met['worst_attacker']})")
     del X_noisy, realized; gc.collect(); torch.cuda.empty_cache()
@@ -179,7 +187,7 @@ for seed in seeds:
 # ---------------- summary ----------------
 P.begin(nm(f"{6 + len(seeds)} "))
 summary = {}
-for k in ["mi_acc", "id_eegnet", "id_shallow", "id_bp_lda", "id_cov_lda", "worst_case_id", "realized_nmse"]:
+for k in ["mi_posthoc", "id_eegnet", "id_shallow", "id_bp_lda", "id_cov_lda", "worst_case_id", "realized_nmse"]:
     v = [out["per_seed"][str(s)][k] for s in seeds]
     summary[k] = dict(mean=round(float(np.mean(v)), 2), std=round(float(np.std(v, ddof=1)), 2))
 out["summary"] = summary
