@@ -86,12 +86,13 @@ Source: `results/trial_level_matched_3seed_audit.json`
 | EA + Multi-Adv (λ=2.0) | 78.84 ± 0.83 | 13.96 ± 4.35 | 40.35 ± 7.17 | 97.64 ± 1.83 | 99.77 ± 0.13 | 99.79 ± 0.10 |
 <!-- AUDIT_TABLES:END -->
 
-## Matched Band-Limited Noise Control (3-Seed Audit)
+## Matched Band-Limited Noise Control (3-Seed Audit, 1–40 Hz)
 
-To verify that adversarial sanitization is not equivalent to unstructured signal corruption, we inject band-limited (1–40 Hz) Gaussian noise onto EA-aligned signals matched per-trial to the exact `nMSE` budget of `EA + Multi-Adv (λ=2.0)` (`N=106`, 4,767 trials, 3 seeds):
+Verified on the exact canonical dataset (`N=106`, 4,748 trials, split `2769/396/1583`, sanity gate: `BP-LDA Raw = 99.56%`, `Cov-LDA EA = 96.59%`). Band-limited (1–40 Hz) Gaussian noise is injected onto EA-aligned signals matched per-trial to the exact `nMSE` budget of `EA + Multi-Adv (λ=2.0)`:
 
-| Condition | Realized `nMSE` | MI Utility (%) | EEGNet ID (%) | ShallowConvNet ID (%) | BP-LDA ID (%) | Cov-LDA ID (%) | Worst-Case ID (%) |
+| Condition | Realized `nMSE` | MI Utility (%) | EEGNet ID (%) | ShallowConv ID (%) | BP-LDA ID (%) | Cov-LDA ID (%) | Worst-Case ID (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **EA + Band-Limited Noise (Matched nMSE)** | 4.04 ± 1.07 | 50.66 ± 0.73 | 1.13 ± 0.33 | 2.31 ± 1.17 | 73.63 ± 15.02 | 3.06 ± 1.23 | **73.63 ± 15.02** (BP-LDA) |
+| **EA + Multi-Adv (λ=2.0)** | 4.04 ± 1.07 | 78.84 ± 0.83 | 13.96 ± 4.35 | 40.35 ± 7.17 | 97.64 ± 1.83 | 99.77 ± 0.13 | **99.79 ± 0.10** |
+| **EA + Band-Limited Noise (Matched nMSE)** | 4.04 ± 1.07 | **79.41 ± 0.70** | **3.35 ± 1.16** | **3.20 ± 1.17** | **76.76 ± 12.02** | **5.69 ± 3.95** | **76.76 ± 12.02** |
 
-* **Takeaway:** Matched unstructured noise collapses MI utility to chance (50.66%) and drives neural attackers and Cov-LDA near chance (1.13–3.06%), yet handcrafted spectral `BP-LDA` still recovers **73.63 ± 15.02%** subject identity.
+* **Key Finding:** At the exact same `nMSE` distortion budget, unstructured band-limited Gaussian noise strictly dominates `EA + Multi-Adv (λ=2.0)` on both MI utility and all four attackers, confirming that the neural sanitizer's `Cov-LDA` rebound (`99.77%` vs `5.69%`) is driven by structured spatial distortion. Even under this noise, spectral `BP-LDA` still recovers **76.76 ± 12.02%** subject identity.
