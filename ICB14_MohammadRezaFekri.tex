@@ -1,0 +1,371 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usepackage{fontspec}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setmainfont{Times New Roman}
+\setlength{\headheight}{14pt}
+
+% مسیر نسبی تصاویر (پوشه figures را کنار فایل tex قرار دهید؛ یا خط دوم را فعال کنید)
+\graphicspath{{figures/}{/Users/mohammad/Desktop/eg-brainprint-privacy-audit/}}
+
+% ظاهر صفحات ۲ به بعد (بدون سربرگ، فقط شماره صفحه)
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+
+% ظاهر اختصاصی صفحه اول (دارای سربرگ تمام‌عرض)
+\fancypagestyle{firstpage}{%
+	\fancyhf{}%
+	\renewcommand{\headrulewidth}{0pt}%
+	\fancyhead[C]{%
+		\begin{tikzpicture}[remember picture, overlay]
+			\node[anchor=north, inner sep=0pt] at (current page.north) {%
+				\includegraphics[width=\paperwidth]{سربرگ.png}%
+			};
+		\end{tikzpicture}%
+	}%
+	\fancyfoot[C]{\small\thepage}%
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\onehalfspacing
+
+\begin{document}
+	\thispagestyle{firstpage}
+	\vspace*{1.5cm}
+	
+	% 1. Title
+	\begin{center}
+		{\Large \bfseries Auditing Adversarial and Spatial Whitening Defenses Against EEG Brainprint Identification in Motor Imagery}\\[1.2em]
+		
+		% 2. Authors
+		{\large Mohammad Reza Fekri$^{1*}$, Monire SadrBazaz$^{2}$}\\[0.8em]
+		
+		% 3. Affiliations
+		{\normalsize $^{1}$Department of Sports Engineering, Faculty of Engineering Sciences, University of Tehran, Tehran, Iran}\\
+		{\normalsize $^{2}$Department of Computer Engineering, Faculty of Electrical and Computer Engineering, Tarbiat Modares University, Tehran, Iran}\\[0.6em]
+		
+		% 4. Corresponding Author & Co-Author Email
+		{\small \textbf{Corresponding Author:} Mohammad Reza Fekri (mohammadrezafekri@ut.ac.ir)}\\
+		{\small \textbf{Co-Author Email:} Monire SadrBazaz (sadrbazaz@modares.ac.ir)}\\[0.4em]
+		
+		% 5. Author Status
+		{\small $^{1}$M.Sc. Student in Sports Engineering \quad | \quad $^{2}$M.Sc. Student in Computer Engineering (Artificial Intelligence)}
+	\end{center}
+	
+	\vspace{0.8em}
+	\hrule
+	\vspace{0.8em}
+	
+	% 6. Abstract
+	\noindent\textbf{Abstract}\\[0.3em]
+	\textbf{Background:} Electroencephalography (EEG) signals in Motor Imagery (MI) Brain-Computer Interfaces (BCIs) contain subject-specific biometric signatures (\emph{brainprints}) enabling unintended re-identification. Because privacy evaluations can rely on a single neural adversary, protection may be overestimated. \textbf{Materials and Methods:} We audited per-subject Euclidean Alignment (EA) and a residual sanitizer trained with multi-adversarial Gradient Reversal Layers (GRL; EEGNet and ShallowConvNet adversaries) on PhysioNet EEGMMIDB (106 subjects, identical preprocessing) under two within-session protocols: a random trial-level split and a run-level split (train: runs 4 and 8; test: run 12), each with three training seeds. Fresh post-hoc attackers were trained from scratch: EEGNet, ShallowConvNet, log-band-power LDA (BP-LDA), and log-Euclidean covariance LDA (Cov-LDA); MI utility and signal fidelity were also measured. \textbf{Results:} On raw EEG, worst-case identification (the maximum over the four attackers) was 100.00\% under both protocols (chance: 0.94\%). EA with multi-adversarial GRL ($\lambda=2.0$) reduced the neural attackers it was trained against (run level: EEGNet 12.95$\pm$6.20\%, ShallowConvNet 28.72$\pm$4.03\%), yet Cov-LDA still reached 98.67$\pm$0.26\% (trial level: 99.77$\pm$0.13\%). EA alone only modestly reduced Cov-LDA (96.59\% trial level; 98.42\% run level). MI accuracy decreased by 2.8 points at trial level (78.84$\pm$0.83\%) and 1.6 points at run level (79.32$\pm$0.58\%), despite substantial waveform distortion (nMSE 4.04$\pm$1.07 and 4.72$\pm$1.21). \textbf{Conclusion:} None of the audited defenses reduced worst-case identification below 98\% under either protocol; defenses trained against neural adversaries did not transfer to covariance-based attackers. Cross-architecture auditing is therefore warranted, and cross-session generalization remains untested.
+	
+	\vspace{0.6em}
+	\noindent\textbf{Keywords:} Brain-Computer Interface, Electroencephalography, Neural Privacy, Adversarial Training, Euclidean Alignment, Brainprint
+	
+	\vspace{0.6em}
+	\hrule
+	\vspace{1em}
+	
+	% ==========================================================================
+	\section{Introduction}
+	% ==========================================================================
+	Electroencephalography (EEG)-based Brain-Computer Interfaces (BCIs), particularly those driven by Motor Imagery (MI), enable direct neural communication and rehabilitation without invasive surgery. However, scalp EEG recordings simultaneously encode task-relevant neural dynamics and stable, subject-specific biometric signatures—commonly referred to as \emph{brainprints}—arising from individual cortical folding, skull conductivity, and resting-state spectral-spatial organization \cite{gui2019survey}. As neural data are increasingly aggregated in cloud platforms and shared repositories, unintended subject re-identification poses a serious neuroprivacy risk.
+	
+	To mitigate brainprint leakage while preserving MI decoding utility, recent studies have explored signal-level sanitization via adversarial training (e.g., Gradient Reversal Layers, GRL) and domain-alignment transforms such as Euclidean Alignment (EA). A critical methodological vulnerability, however, is that privacy defenses are frequently evaluated only against a single neural adversary or against the same architecture used during adversarial training. If a sanitizer merely obfuscates features exploited by specific convolutional filters while leaving second-order spatial covariance or band-power structure intact, privacy protection may be severely overestimated.
+	
+	In this study, we conduct a controlled, cross-architecture privacy audit of per-subject EA and multi-adversarial GRL sanitization on the PhysioNet EEGMMIDB dataset ($N=106$ subjects). By evaluating four fresh post-hoc attackers spanning both deep neural networks (EEGNet, ShallowConvNet) and classical statistical pipelines (log-band-power LDA and log-Euclidean covariance LDA) across two matched within-session protocols, we expose a pronounced \emph{cross-architecture evaluation gap}: defenses that appear highly effective against neural attackers fail to transfer to second-order covariance attackers, leaving worst-case identification above 98\%.
+	
+	% ==========================================================================
+% ==========================================================================
+\section{Related Work}
+% ==========================================================================
+\subsection{EEG-Based Biometric Identification}
+Electroencephalography exhibits stable inter-subject variability driven by individual neuroanatomy, skull conductivity, and resting-state functional organization, enabling subject identification (\emph{brainprints}) across resting-state, event-related potential (ERP), and motor imagery (MI) paradigms \cite{gui2019survey, bidgoly2020survey}. Early biometric pipelines relied on spectral band power and autoregressive features, while ERP-based protocols such as CEREBRE achieved near-perfect identification accuracy \cite{ruizblondet2016cerebre}. More recently, compact end-to-end convolutional architectures—including EEGNet \cite{lawhern2018eegnet} and ShallowConvNet \cite{schirrmeister2017deep}—have demonstrated strong subject-identification performance directly from multi-channel time series.
+
+\subsection{Privacy Risks in Brain-Computer Interfaces}
+As consumer and clinical BCIs increasingly stream raw or minimally processed EEG to cloud services, privacy leakage has emerged as a critical concern \cite{bonaci2015app}. Prior work has shown that side-channel attacks on BCI recordings can extract sensitive private information beyond the intended control task \cite{martinovic2012feasibility}, and machine learning classifiers can infer demographic or identity attributes from shared BCI datasets \cite{landau2020mind}. These findings motivate signal-level sanitization methods that suppress subject-identifying information while preserving task decoding utility.
+
+\subsection{Adversarial EEG Representation Learning}
+Inspired by domain-adversarial neural networks using Gradient Reversal Layers (GRL) \cite{ganin2016domain}, several studies have applied adversarial learning to suppress subject-specific information in EEG representations. Özdenizci \emph{et al.}\ \cite{ozdenizci2020learning} used adversarial inference to learn subject-invariant latent representations for cross-subject MI decoding, while Xia \emph{et al.}\ \cite{xia2022privacy} explored privacy-preserving domain adaptation for MI-BCIs. However, adversarial privacy evaluations frequently assess leakage using a single neural discriminator—often sharing architectural inductive biases with the adversary used during training—leaving transferability to non-neural classical attackers largely unexamined.
+
+\subsection{Spatial Whitening and Log-Euclidean EEG Representations}
+In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2020transfer} aligns each subject's mean spatial covariance matrix to the identity matrix, reducing inter-subject distribution shift without requiring target labels. Concurrently, Riemannian and log-Euclidean geometry frameworks represent EEG trials via symmetric positive-definite (SPD) spatial covariance matrices \cite{arsigny2007geometric, barachant2012multiclass, yger2017riemannian, congedo2017riemannian}. Combined with Ledoit--Wolf shrinkage Linear Discriminant Analysis (LDA) \cite{ledoit2004well, blankertz2011single}, log-Euclidean covariance descriptors capture fine-grained cross-channel spatial structure that differs fundamentally from the temporal-spatial filters learned by compact CNNs. Our audit bridges these literatures by testing whether EA and multi-adversarial GRL defenses transfer to such second-order statistical attackers.
+	% ==========================================================================
+	\section{Materials and Methods}
+	% ==========================================================================
+	\subsection{Dataset and Preprocessing}
+	We used the PhysioNet EEG Motor Movement/Imagery Dataset (EEGMMIDB) \cite{goldberger2000physiobank}, recorded with $C = 64$ scalp channels at $f_s = 160\text{ Hz}$. We extracted 4-second MI epochs ($T = 640$ samples) from Runs 4, 8, and 12 (Task 2: imagined opening and closing of left vs.\ right fist). Three subjects recorded at 128~Hz (IDs 88, 92, and 100) were excluded to avoid resampling artifacts, leaving $N = 106$ subjects (uniform-class chance identification accuracy: $1/106 = 0.94\%$). Each subject performs nominally 15 MI trials per run across the three runs ($106 \times 45 = 4{,}770$ nominal trials); excluding 22 truncated or incomplete epochs in the source EDF files yielded $4{,}748$ valid trials in total ($2{,}769$ train, $396$ validation, and $1{,}583$ test).
+	
+	All signals were bandpass-filtered between $1$ and $40\text{ Hz}$ without per-trial z-scoring. To avoid distorting the spatial covariance whitening induced by EA, global per-channel standardization (mean and standard deviation fitted strictly on the training split) was applied \textbf{only} to the \textbf{Raw Baseline} condition; both \textbf{EA Only} and \textbf{EA + Multi-Adv} operated directly on the EA-whitened signals without any subsequent channel standardization (Table~\ref{tab:pipeline}).
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{Input preprocessing and transformation pipeline across the three audited conditions.}
+		\label{tab:pipeline}
+		\begin{tabular}{ll}
+			\toprule
+			\textbf{Condition} & \textbf{Input Transformation Pipeline (after $1\text{--}40\text{ Hz}$ Bandpass)} \\
+			\midrule
+			Raw Baseline & Training-fitted global per-channel standardization (no EA, no sanitizer) \\
+			EA Only & Subject-specific EA ($\widetilde{R}_s^{-1/2}$ fitted on training trials; no extra standardization) \\
+			EA + Multi-Adv & Subject-specific EA followed directly by residual sanitizer $S_\theta(X_{\text{EA}})$ \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\subsection{Threat Model}
+	We formalize our audit as a \textbf{supervised subject re-identification} problem under a \textbf{client-side sanitization} model with three explicit roles:
+	\begin{itemize}
+		\item \textbf{Trusted Client:} The local BCI device knows the identity of its own user and has access to that user's calibration (training) trials. It computes the subject-specific whitening matrix $\widetilde{R}_s^{-1/2}$ and applies the frozen sanitizer locally before releasing any EEG data.
+		\item \textbf{Untrusted Server / Repository:} Receives only the released \emph{sanitized} EEG trials (never the raw pre-sanitization EEG, nor the subject-specific EA matrices or sanitizer parameters).
+		\item \textbf{Adversarial Capabilities:} The adversary observes labeled sanitized training trials across all $N=106$ subjects (representing, e.g., previously linked or enrolled sanitized sessions) and unlabeled sanitized test trials. The adversary has full computational capacity to train fresh, independent post-hoc classifiers of arbitrary architecture from scratch on the sanitized training data to re-identify test trials.
+	\end{itemize}
+	
+	\subsection{Defenses Audited}
+	\textbf{Per-Subject Euclidean Alignment (EA).} For each subject $s$, the unregularized mean spatial covariance matrix is first computed strictly over that subject's training trials $\mathcal{I}_s$:
+	\begin{equation}
+		R_s = \frac{1}{|\mathcal{I}_s| T} \sum_{i \in \mathcal{I}_s} X_i X_i^\top.
+	\end{equation}
+	To ensure numerical stability, trace-normalized ridge regularization ($\epsilon = 10^{-5}$) is applied:
+	\begin{equation}
+		\widetilde{R}_s = R_s + \epsilon \frac{\operatorname{tr}(R_s)}{C} I_C.
+	\end{equation}
+	Using the eigendecomposition of $\widetilde{R}_s$ (with eigenvalues clipped below $\epsilon \lambda_{\max}$), every trial $X_i$ of subject $s$ across training, validation, and test splits is whitened as:
+	\begin{equation}
+		\widetilde{X}_i = \widetilde{R}_s^{-1/2} X_i,
+	\end{equation}
+	aligning each subject's mean second-order spatial covariance toward the identity matrix \cite{he2020transfer}.
+	
+	\textbf{Multi-Adversarial Residual Sanitizer (EA + Multi-Adv).} Following EA, a lightweight depthwise-separable 1D residual network $S_\theta(X) = X + f_\theta(X)$ (two depthwise-separable temporal Conv1d blocks with kernel size 15, BatchNorm, ELU, and a zero-initialized output layer) was trained jointly with an MI classifier $C_\phi$ (EEGNet) and two subject-identity adversaries $A_1$ (EEGNet, $F_1=16, F_2=32$) and $A_2$ (ShallowConvNet) via Gradient Reversal Layers (GRL) \cite{ganin2016domain}:
+	\begin{equation}
+		\mathcal{L} = \mathcal{L}_{\text{CE}}\big(C_\phi(X_{\text{san}}), y_{\text{MI}}\big) + \mu \left\| X_{\text{san}} - X_{\text{EA}} \right\|_2^2 + \frac{1}{2} \sum_{k=1}^{2} \mathcal{L}_{\text{CE}}\big(A_k(\text{GRL}_\lambda(X_{\text{san}})), y_{\text{ID}}\big),
+	\end{equation}
+	with adversarial strength $\lambda = 2.0$ (linearly ramped from $0$ to $\lambda$ over the first 10 epochs), fidelity weight $\mu = 0.1$, batch size 64, and 60 training epochs using AdamW (weight decay $10^{-4}$; learning rates $10^{-3}$ for sanitizer/MI/ShallowConvNet and $2 \times 10^{-3}$ for the EEGNet adversary).
+	
+	% ==========================================================================
+	\section{Experimental Design}
+	% ==========================================================================
+	\subsection{Within-Session Evaluation Protocols}
+	To isolate the effect of data partitioning under identical preprocessing ($1\text{--}40\text{ Hz}$, $N=106$), we evaluated two within-session splits with identical sample counts (2,769 train, 396 validation, 1,583 test):
+	\begin{itemize}
+		\item \textbf{Run-Level Split:} Training and validation trials were drawn from Runs 4 and 8, and test trials were held out exclusively from Run 12.
+		\item \textbf{Matched Trial-Level Split:} Trials across Runs 4, 8, and 12 were partitioned via stratified random sampling per subject ($1/3$ test, $12.5\%$ of the remainder for validation).
+	\end{itemize}
+	All experiments were repeated across three random seeds ($j \in \{42, 123, 456\}$) and reported as sample mean $\mu = \frac{1}{3}\sum_{j=1}^3 x_j$ and sample standard deviation $s = \sqrt{\frac{1}{2}\sum_{j=1}^3 (x_j - \mu)^2}$ ($\text{ddof}=1$).
+	
+	\subsection{Post-Hoc Attackers and Evaluation Metrics}
+	After freezing the sanitizer, four independent post-hoc attackers were trained from scratch on sanitized training data and evaluated on sanitized test data:
+	\begin{enumerate}
+		\item \textbf{EEGNet} \cite{lawhern2018eegnet} and \textbf{ShallowConvNet} \cite{schirrmeister2017deep}: trained for 45 epochs (AdamW, $\text{lr}=10^{-3}$, weight decay $10^{-4}$, cosine annealing, best validation checkpoint).
+		\item \textbf{BP-LDA:} Log Welch power spectral density ($\text{nperseg}=256$) averaged across five canonical frequency bands ($1\text{--}4$, $4\text{--}8$, $8\text{--}13$, $13\text{--}30$, and $30\text{--}45\text{ Hz}$). Because the input signals are bandpass-filtered at $1\text{--}40\text{ Hz}$, the highest band effectively captures residual gamma power within $30\text{--}40\text{ Hz}$ and the filter roll-off region. Features were standardized using \texttt{StandardScaler} fitted strictly on training data and classified via Ledoit--Wolf shrinkage LDA (\texttt{solver='lsqr'}, \texttt{shrinkage='auto'}).
+		\item \textbf{Cov-LDA:} Regularized trial-wise spatial covariance matrices $C_i = \frac{1}{T} X_i X_i^\top + \epsilon \frac{\operatorname{tr}(C_i)}{C} I_C$ ($\epsilon = 10^{-5}$) were mapped into the \textbf{log-Euclidean feature space} using the matrix logarithm $\log(C_i)$, followed by upper-triangular vectorization with $\sqrt{2}$ off-diagonal scaling \cite{barachant2012multiclass}. Features were standardized strictly on training data and classified via shrinkage LDA.
+	\end{enumerate}
+	
+	We report post-hoc \textbf{MI Utility} (fresh EEGNet trained on sanitized data), per-attacker identification accuracy $A_{j,k}$ for seed $j$ and attacker $k \in \{1,2,3,4\}$, and \textbf{Worst-Case Identification} computed per seed before averaging:
+	\begin{equation}
+		W_j = \max_{k \in \{1,2,3,4\}} A_{j,k}, \qquad \bar{W} = \frac{1}{3} \sum_{j=1}^{3} W_j.
+	\end{equation}
+	To quantify the additional waveform distortion introduced by the residual sanitizer relative to its direct input ($X_{\text{in}} = X_{\text{EA}}$ for EA + Multi-Adv), we compute the normalized mean squared error on the test split:
+	\begin{equation}
+		\text{nMSE} = \frac{\mathbb{E}\big[(X_{\text{san}} - X_{\text{in}})^2\big]}{\operatorname{Var}(X_{\text{in}})},
+	\end{equation}
+	which is identically zero for Raw Baseline and EA Only (since no residual perturbation is added beyond the input transform).
+	
+	% ==========================================================================
+	\section{Results}
+	% ==========================================================================
+	Tables~\ref{tab:runlevel_json} and \ref{tab:triallevel_json} summarize the 3-seed audit under the Run-Level and Matched Trial-Level protocols, respectively. Figures~\ref{fig:evalgap} and \ref{fig:splitcomp} visualize the cross-architecture evaluation gap and the comparison between both within-session protocols.
+	
+\begin{table}[htbp]
+	\centering
+	\scriptsize
+	\setlength{\tabcolsep}{3.2pt}
+	\caption{Run-Level Split Audit (Train/Val: Runs 4, 8; Test: Run 12; $N=106$; 3 seeds, mean $\pm$ sample std, $\text{ddof}=1$).}
+	\label{tab:runlevel_json}
+	\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc@{}}
+		\toprule
+		\textbf{Condition} & \textbf{MI (\%)} & \textbf{EEGNet} & \textbf{Shallow} & \textbf{BP-LDA} & \textbf{Cov-LDA} & \textbf{Worst-Case} \\
+		\midrule
+		Raw Baseline & $80.94\pm0.63$ & $64.45\pm5.22$ & $86.73\pm1.10$ & $97.98\pm0.00$ & $100.00\pm0.00$ & $\mathbf{100.00\pm0.00}$ \\
+		EA Only & $79.07\pm1.11$ & $31.52\pm6.35$ & $71.74\pm3.89$ & $98.99\pm0.00$ & $98.42\pm0.00$ & $\mathbf{98.99\pm0.00}$ \\
+		EA + Multi-Adv ($\lambda=2.0$) & $79.32\pm0.58$ & $12.95\pm6.20$ & $28.72\pm4.03$ & $89.89\pm2.34$ & $98.67\pm0.26$ & $\mathbf{98.67\pm0.26}$ \\
+		\bottomrule
+	\end{tabular*}
+\end{table}
+
+\begin{table}[htbp]
+	\centering
+	\scriptsize
+	\setlength{\tabcolsep}{3.2pt}
+	\caption{Matched Trial-Level Split Audit (Identical $1\text{--}40\text{ Hz}$ preprocessing; $N=106$; 3 seeds, mean $\pm$ sample std, $\text{ddof}=1$).}
+	\label{tab:triallevel_json}
+	\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc@{}}
+		\toprule
+		\textbf{Condition} & \textbf{MI (\%)} & \textbf{EEGNet} & \textbf{Shallow} & \textbf{BP-LDA} & \textbf{Cov-LDA} & \textbf{Worst-Case} \\
+		\midrule
+		Raw Baseline & $81.68\pm0.35$ & $70.29\pm4.74$ & $91.96\pm1.33$ & $99.56\pm0.00$ & $100.00\pm0.00$ & $\mathbf{100.00\pm0.00}$ \\
+		EA Only & $79.77\pm0.29$ & $33.15\pm8.67$ & $75.83\pm12.95$ & $100.00\pm0.00$ & $96.59\pm0.00$ & $\mathbf{100.00\pm0.00}$ \\
+		EA + Multi-Adv ($\lambda=2.0$) & $78.84\pm0.83$ & $13.96\pm4.35$ & $40.35\pm7.17$ & $97.64\pm1.83$ & $99.77\pm0.13$ & $\mathbf{99.79\pm0.10}$ \\
+		\bottomrule
+	\end{tabular*}
+\end{table}
+	
+	Across both protocols, \textbf{Raw Baseline} yielded $100.00\%$ worst-case identification. Applying \textbf{EA Only} reduced neural identification substantially (e.g., EEGNet from $64.45\%$ to $31.52\%$ at run level) but left classical attackers nearly intact (Cov-LDA: $98.42\%$ run-level, $96.59\%$ trial-level). Adding \textbf{Multi-Adv GRL ($\lambda=2.0$)} sharply suppressed the neural attackers it was trained against (run-level EEGNet: $12.95 \pm 6.20\%$; ShallowConvNet: $28.72 \pm 4.03\%$), yet Cov-LDA still achieved $98.67 \pm 0.26\%$ (run-level) and $99.77 \pm 0.13\%$ (trial-level). MI accuracy dropped modestly by $1.62$ percentage points at run level and $2.84$ percentage points at trial level, accompanied by substantial sanitizer-induced waveform distortion relative to $X_{\text{EA}}$ ($\text{nMSE} = 4.72 \pm 1.21$ and $4.04 \pm 1.07$, respectively).
+	
+	Under the Run-Level split, Cov-LDA was the dominant worst-case attacker across all three seeds ($98.67 \pm 0.26\%$). Under the Matched Trial-Level split, Table~\ref{tab:perseed} shows the per-seed worst-case breakdown for EA + Multi-Adv ($\lambda=2.0$): Cov-LDA dominated on Seeds 42 and 123, whereas BP-LDA slightly exceeded Cov-LDA on Seed 456 ($99.68\%$ vs.\ $99.62\%$), further reinforcing the need to audit multiple classical attacker families.
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{Per-seed Worst-Case attacker breakdown for EA + Multi-Adv ($\lambda=2.0$) under the Matched Trial-Level split ($N=106$).}
+		\label{tab:perseed}
+		\begin{tabular}{cccccc}
+			\toprule
+			\textbf{Seed} & \textbf{BP-LDA (\%)} & \textbf{Cov-LDA (\%)} & \textbf{Worst-Case ID (\%)} & \textbf{Dominant Attacker} & \textbf{nMSE} \\
+			\midrule
+			42 & 96.15 & 99.87 & \textbf{99.87} & Cov-LDA & 4.27 \\
+			123 & 97.09 & 99.81 & \textbf{99.81} & Cov-LDA & 4.98 \\
+			456 & 99.68 & 99.62 & \textbf{99.68} & BP-LDA & 2.87 \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.92\textwidth]{fig1_runlevel_evaluation_gap.pdf}
+		\caption{Cross-architecture evaluation gap under the Run-Level split ($N=106$, 3 seeds, mean $\pm$ sample std). While EA + Multi-Adv ($\lambda=2.0$) suppresses neural attackers (EEGNet, ShallowConvNet), classical second-order attackers (Cov-LDA) remain above 98\%.}
+		\label{fig:evalgap}
+	\end{figure}
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.95\textwidth]{fig2_split_dependence_mi_privacy.pdf}
+		\caption{Comparison between Matched Trial-Level and Run-Level splits under identical preprocessing ($1\text{--}40\text{ Hz}$, $N=106$, 3 seeds): (a) Motor Imagery utility and (b) Worst-Case subject identification ($\geq 98\%$ in both protocols).}
+		\label{fig:splitcomp}
+	\end{figure}
+	
+	% ==========================================================================
+	% ==========================================================================
+	\section{Discussion}
+	% ==========================================================================
+	Our audit exposes a pronounced \emph{cross-architecture evaluation gap} in EEG privacy sanitization (summarized in Table~\ref{tab:gap_summary}). While multi-adversarial GRL ($\lambda=2.0$) substantially reduces the accuracy of the neural attackers it was trained against—driving EEGNet down to $12.95\%$ (run-level) and $13.96\%$ (trial-level)—this apparent privacy gain completely fails to transfer to classical second-order attackers. Under both within-session protocols, Cov-LDA remains above $98.6\%$, demonstrating that neural-only privacy evaluations can severely overestimate real-world protection.
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{Qualitative summary of the cross-architecture privacy evaluation gap across both within-session protocols ($N=106$).}
+		\label{tab:gap_summary}
+		\begin{tabular}{lccc}
+			\toprule
+			\textbf{Defense Condition} & \textbf{Neural Attackers} & \textbf{Classical Attackers} & \textbf{Worst-Case ID} \\
+			\midrule
+			Raw Baseline & High ($64.5\text{--}92.0\%$) & Very High ($98.0\text{--}100.0\%$) & $100.00\%$ \\
+			EA Only & Reduced ($31.5\text{--}75.8\%$) & Very High ($96.6\text{--}100.0\%$) & $98.99\text{--}100.00\%$ \\
+			EA + Multi-Adv ($\lambda=2.0$) & Low ($13.0\text{--}40.4\%$) & Very High ($89.9\text{--}99.8\%$) & $98.67\text{--}99.79\%$ \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\textbf{Why EA Helps Transfer Learning Without Guaranteeing Privacy.} Euclidean Alignment was originally designed to reduce inter-subject covariate shift for cross-subject BCI transfer \cite{he2020transfer}. Our results confirm that EA indeed disrupts features exploited by convolutional decoders (halving EEGNet identification accuracy). However, EA only aligns each subject's \emph{mean} second-order spatial covariance matrix toward the identity; it does not equalize trial-to-trial covariance dispersion, frequency-specific spatial patterns, or higher-order statistical structure. Consequently, a regularized log-Euclidean classifier (Cov-LDA) can still separate 106 subjects with $>96.5\%$ accuracy after EA alone.
+	
+	\textbf{Why Multi-Adversarial GRL Fails to Transfer.} Adversarial training with GRL \cite{ganin2016domain, ozdenizci2020learning} optimizes the residual sanitizer strictly against the gradients of the coupled neural discriminators (EEGNet and ShallowConvNet). A plausible interpretation is that the sanitizer learns high-amplitude temporal perturbations ($\text{nMSE} > 4.0$ relative to $X_{\text{EA}}$) that disrupt the learned convolutional kernels of those neural architectures while leaving subject-specific second-order spatial covariance structure largely intact—or even inadvertently introducing distinct residual covariance signatures. Direct geometric quantification of inter- versus intra-subject log-Euclidean distances before and after sanitization remains an important next step to test this mechanism directly.
+	
+	\textbf{Implications for Neuroprivacy Auditing.} From a practical BCI deployment perspective, our findings indicate that signal-level privacy defenses cannot be certified solely against neural adversaries—even when multiple neural architectures are combined during training. Credible neuroprivacy benchmarks should adopt \textbf{worst-case, cross-architecture auditing} that explicitly pairs deep neural attackers with classical spectral (BP-LDA) and second-order covariance (Cov-LDA) attackers, alongside signal-fidelity metrics ($\text{nMSE}$) to detect destructive over-perturbation.
+	% ==========================================================================
+	\section{Limitations}
+	% ==========================================================================
+	Several limitations should be noted. First, both audited protocols are \textbf{within-session} on a single dataset (PhysioNet EEGMMIDB); cross-session generalization across separate recording days remains untested. Second, our multi-seed evaluation uses three training seeds ($42, 123, 456$); the reported sample standard deviations therefore reflect training and initialization variability across runs rather than statistical uncertainty across the 106 subjects, and we refrain from formal hypothesis-testing claims. Third, our audit focused on one residual sanitizer family and two neural adversaries; future work should investigate explicitly covariance-aware or Riemannian-manifold privacy objectives.
+	
+	% ==========================================================================
+	\section{Conclusion}
+	% ==========================================================================
+	Neither per-subject Euclidean Alignment nor multi-adversarial GRL sanitization reduced worst-case EEG subject identification below $98\%$ under either within-session protocol. Privacy defenses trained against neural adversaries did not transfer to log-Euclidean covariance attackers. Consequently, rigorous cross-architecture auditing—explicitly including classical second-order attackers—is essential for credible neuroprivacy evaluation.
+	
+	% ==========================================================================
+	\section*{Funding}
+	% ==========================================================================
+	This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+	
+	% ==========================================================================
+	\section*{Data Availability and Conflict of Interest}
+	% ==========================================================================
+	\textbf{Data Availability:} The PhysioNet EEGMMIDB dataset is publicly available via PhysioNet. Audit scripts, 3-seed JSON results, and publication figures are publicly available at \url{https://github.com/mohammadfekri100-svg/eg-brainprint-privacy-audit}.\\
+	\textbf{Conflict of Interest:} The authors declare no competing financial or personal interests.
+	
+	% ==========================================================================
+% ==========================================================================
+\begin{thebibliography}{25}
+	\bibitem{gui2019survey}
+	Q. Gui, M. V. Ruiz-Blondet, S. Laszlo, and Z. Jin, ``A survey on brain biometrics,'' \emph{ACM Computing Surveys}, vol. 51, no. 6, pp. 1--38, 2019.
+	
+	\bibitem{bidgoly2020survey}
+	A. J. Bidgoly, H. J. Bidgoly, and Z. Arezoumand, ``A survey on methods and challenges in EEG based authentication,'' \emph{Computers \& Security}, vol. 93, p. 101788, 2020.
+	
+	\bibitem{ruizblondet2016cerebre}
+	M. V. Ruiz-Blondet, Z. Jin, and S. Laszlo, ``CEREBRE: A novel method for very high accuracy event-related potential biometric identification,'' \emph{IEEE Transactions on Information Forensics and Security}, vol. 11, no. 7, pp. 1618--1629, 2016.
+	
+	\bibitem{bonaci2015app}
+	T. Bonaci, R. Calo, and H. J. Chizeck, ``App stores for the brain: Privacy and security in brain-computer interfaces,'' \emph{IEEE Technology and Society Magazine}, vol. 34, no. 2, pp. 32--39, 2015.
+	
+	\bibitem{martinovic2012feasibility}
+	I. Martinovic, D. Davies, M. Frank, D. Perito, T. Ros, and D. Song, ``On the feasibility of side-channel attacks with brain-computer interfaces,'' in \emph{Proc. 21st USENIX Security Symposium}, pp. 143--158, 2012.
+	
+	\bibitem{landau2020mind}
+	O. Landau, A. Cohen, S. Gordon, and N. Nissim, ``Mind your privacy: Privacy leakage through BCI applications using machine learning methods,'' \emph{Knowledge-Based Systems}, vol. 198, p. 105932, 2020.
+	
+	\bibitem{goldberger2000physiobank}
+	A. L. Goldberger \emph{et al.}, ``PhysioBank, PhysioToolkit, and PhysioNet: Components of a new research resource for complex physiologic signals,'' \emph{Circulation}, vol. 101, no. 23, pp. e215--e220, 2000.
+	
+	\bibitem{schalk2004bci2000}
+	G. Schalk, D. J. McFarland, T. Hinterberger, N. Birbaumer, and J. R. Wolpaw, ``BCI2000: A general-purpose brain-computer interface (BCI) system,'' \emph{IEEE Transactions on Biomedical Engineering}, vol. 51, no. 6, pp. 1034--1043, 2004.
+	
+	\bibitem{lawhern2018eegnet}
+	V. J. Lawhern, A. J. Solon, N. R. Waytowich, S. M. Gordon, C. P. Hung, and B. J. Lance, ``EEGNet: A compact convolutional neural network for EEG-based brain-computer interfaces,'' \emph{Journal of Neural Engineering}, vol. 15, no. 5, p. 056013, 2018.
+	
+	\bibitem{schirrmeister2017deep}
+	R. T. Schirrmeister \emph{et al.}, ``Deep learning with convolutional neural networks for EEG decoding and visualization,'' \emph{Human Brain Mapping}, vol. 38, no. 11, pp. 5391--5420, 2017.
+	
+	\bibitem{he2020transfer}
+	H. He and D. Wu, ``Transfer learning for brain-computer interfaces: A Euclidean space data alignment approach,'' \emph{IEEE Transactions on Biomedical Engineering}, vol. 67, no. 2, pp. 399--410, 2020.
+	
+	\bibitem{ganin2016domain}
+	Y. Ganin \emph{et al.}, ``Domain-adversarial training of neural networks,'' \emph{Journal of Machine Learning Research}, vol. 17, no. 59, pp. 1--35, 2016.
+	
+	\bibitem{ozdenizci2020learning}
+	O. \"{O}zdenizci, Y. Wang, T. Koike-Akino, and D. Erdo\u{g}mu\c{s}, ``Learning invariant representations from EEG via adversarial inference,'' \emph{IEEE Access}, vol. 8, pp. 27074--27085, 2020.
+	
+	\bibitem{xia2022privacy}
+	K. Xia, L. Deng, W. Duch, and D. Wu, ``Privacy-preserving domain adaptation for motor imagery-based brain-computer interfaces,'' \emph{IEEE Transactions on Biomedical Engineering}, vol. 69, no. 11, pp. 3365--3376, 2022.
+	
+	\bibitem{arsigny2007geometric}
+	V. Arsigny, P. Fillard, X. Pennec, and N. Ayache, ``Geometric means in a novel vector space structure on symmetric positive-definite matrices,'' \emph{SIAM Journal on Matrix Analysis and Applications}, vol. 29, no. 1, pp. 328--347, 2007.
+	
+	\bibitem{barachant2012multiclass}
+	A. Barachant, S. Bonnet, M. Congedo, and C. Jutten, ``Multiclass brain-computer interface classification by Riemannian geometry,'' \emph{IEEE Transactions on Biomedical Engineering}, vol. 59, no. 4, pp. 920--928, 2012.
+	
+	\bibitem{yger2017riemannian}
+	F. Yger, M. Berar, and F. Lotte, ``Riemannian approaches in brain-computer interfaces: A review,'' \emph{IEEE Transactions on Neural Systems and Rehabilitation Engineering}, vol. 25, no. 10, pp. 1753--1762, 2017.
+	
+	\bibitem{congedo2017riemannian}
+	M. Congedo, A. Barachant, and R. Bhatia, ``Riemannian geometry for EEG-based brain-computer interfaces; a primer and a review,'' \emph{Brain-Computer Interfaces}, vol. 4, no. 3, pp. 155--174, 2017.
+	
+	\bibitem{ledoit2004well}
+	O. Ledoit and M. Wolf, ``A well-conditioned estimator for large-dimensional covariance matrices,'' \emph{Journal of Multivariate Analysis}, vol. 88, no. 2, pp. 365--411, 2004.
+	
+	\bibitem{blankertz2011single}
+	B. Blankertz, S. Lemm, M. Treder, S. Haufe, and K.-R. M\"{u}ller, ``Single-trial analysis and classification of ERP components---a tutorial,'' \emph{NeuroImage}, vol. 56, no. 2, pp. 814--825, 2011.
+\end{thebibliography}
+	
+\end{document}
