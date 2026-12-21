@@ -13,7 +13,7 @@ import sys
 import time
 import warnings
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 warnings.filterwarnings("ignore")
 
@@ -27,8 +27,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from scipy.signal import welch
-from scipy.spatial.distance import pdist
+from scipy.spatial.distance import cdist, pdist
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.metrics import silhouette_score
 from sklearn.model_selection import StratifiedShuffleSplit
 from sklearn.preprocessing import StandardScaler
 from torch.utils.data import DataLoader, TensorDataset
@@ -45,6 +46,13 @@ def set_seed(s: int) -> None:
     torch.manual_seed(s)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(s)
+
+
+def atomic_write_json(path: Path, payload: Dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    tmp.replace(path)
 
 
 class GRLFn(torch.autograd.Function):
@@ -160,10 +168,18 @@ def extract_log_cov(X: np.ndarray, eps: float = 1e-5) -> np.ndarray:
     return feats
 
 
-def eval_lda(ftr: np.ndarray, ytr: np.ndarray, fte: np.ndarray, yte: np.ndarray) -> float:
+def fit_eval_lda(ftr: np.ndarray, ytr: np.ndarray, fte: np.ndarray, yte: np.ndarray):
     sc = StandardScaler()
-    clf = LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto").fit(sc.fit_transform(ftr), ytr)
-    return float((clf.predict(sc.transform(fte)) == yte).mean() * 100.0)
+    Xtr_s = sc.fit_transform(ftr)
+    Xte_s = sc.transform(fte)
+    clf = LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto").fit(Xtr_s, ytr)
+    acc = float((clf.predict(Xte_s) == yte).mean() * 100.0)
+    return acc, clf, Xte_s
+
+
+def eval_lda(ftr: np.ndarray, ytr: np.ndarray, fte: np.ndarray, yte: np.ndarray) -> float:
+    acc, _, _ = fit_eval_lda(ftr, ytr, fte, yte)
+    return acc
 
 
 def eval_posthoc_nn(
@@ -204,6 +220,12 @@ def eval_posthoc_nn(
     torch.cuda.empty_cache()
     gc.collect()
     return float(r)
+
+
+def per_trial_nmse_vec(X_in: np.ndarray, X_out: np.ndarray) -> np.ndarray:
+    a = X_in.astype(np.float64)
+    b = X_out.astype(np.float64)
+    return np.sum((b - a) ** 2, axis=(1, 2)) / (np.sum(a ** 2, axis=(1, 2)) + 1e-12)
 
 
 def distortion_metrics(X_in: np.ndarray, X_out: np.ndarray) -> Dict[str, float]:
@@ -250,17 +272,24 @@ def run_audit(Xin: Dict, Xsan: Dict, Y_MI: Dict, Y_ID: Dict, n_id: int, seed: in
 
 def load_runlevel_trial_split(rl_cache: Path, split_seed: int = 42):
     with np.load(rl_cache) as d:
-        X_all = np.concatenate([d["Xtr"], d["Xte"]], axis=0)
-        ym_all = np.concatenate([d["mtr"], d["mte"]], axis=0)
-        yi_all = np.concatenate([d["itr"], d["ite"]], axis=0)
+        X_all = np.concatenate([d["Xtr"], d["Xte"]], axis=0).astype(np.float32, copy=False)
+        ym_all = np.concatenate([d["mtr"], d["mte"]], axis=0).astype(np.int64, copy=False)
+        yi_all = np.concatenate([d["itr"], d["ite"]], axis=0).astype(np.int64, copy=False)
         common = np.intersect1d(np.unique(d["itr"]), np.unique(d["ite"]))
+        raw_max = int(max(int(d["itr"].max()), int(d["ite"].max())))
 
-    excluded_1based = [int(s + 1) for s in np.setdiff1d(np.arange(109), common)]
-    smap = np.full(200, -1, dtype=np.int64)
-    smap[common] = np.arange(len(common))
+    n_id = len(common)
+    assert n_id == 106, f"Expected 106 subjects, got {n_id}"
+    if raw_max == 108:
+        excluded_1based: Optional[List[int]] = [int(s + 1) for s in np.setdiff1d(np.arange(109), common)]
+        assert excluded_1based == [88, 92, 100], f"Unexpected excluded subjects: {excluded_1based}"
+    else:
+        excluded_1based = None
+
+    smap = np.full(raw_max + 2, -1, dtype=np.int64)
+    smap[common] = np.arange(n_id, dtype=np.int64)
     mk = np.isin(yi_all, common)
     X_all, ym_all, yi_all = X_all[mk], ym_all[mk], smap[yi_all[mk]]
-    n_id = len(common)
 
     sss1 = StratifiedShuffleSplit(n_splits=1, test_size=1.0 / 3.0, random_state=split_seed)
     trv_idx, te_idx = next(sss1.split(np.zeros(len(yi_all)), yi_all))
@@ -374,6 +403,7 @@ def train_or_load_sanitizer(
                 out_te[i : i + 128] = san(torch.from_numpy(Xin["te"][i : i + 128]).to(device)).cpu().numpy()
         d_te = distortion_metrics(Xin["te"], out_te)
         ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_ck = ckpt_path.with_suffix(".pt.tmp")
         torch.save(
             {
                 "sanitizer": {k: v.cpu() for k, v in san.state_dict().items()},
@@ -387,8 +417,9 @@ def train_or_load_sanitizer(
                 "test_idx_hash": test_hash,
                 **d_te,
             },
-            ckpt_path,
+            tmp_ck,
         )
+        tmp_ck.replace(ckpt_path)
         print(f"[SAVED] {ckpt_path.name} ({time.time()-t0:.1f}s) | {d_te}")
         del clf, a_eeg, a_shl, opt_m, opt_a, loader
         torch.cuda.empty_cache()
@@ -414,13 +445,27 @@ def geom_metrics(Z_tr, y_tr, Z_te, y_te, keep_dists: bool = False):
     same = y_te[i_idx] == y_te[j_idx]
     intra = dists[same]
     inter = dists[~same]
-    cov_lda = eval_lda(Z_tr, y_tr, Z_te, y_te)
+
+    # 1-NN accuracy in isotropic Log-Euclidean space (tr -> te)
+    d_te_tr = cdist(Z_te, Z_tr, metric="euclidean")
+    knn1_acc = float((y_tr[np.argmin(d_te_tr, axis=1)] == y_te).mean() * 100.0)
+
+    # Exact canonical Cov-LDA + out-of-sample separation in LDA discriminant space
+    cov_lda, clf, Xte_s = fit_eval_lda(Z_tr, y_tr, Z_te, y_te)
+    Z_lda_te = clf.decision_function(Xte_s)
+    lda_dists = pdist(Z_lda_te, metric="euclidean")
+    lda_intra = lda_dists[same]
+    lda_inter = lda_dists[~same]
+    lda_ratio = float(lda_inter.mean() / max(float(lda_intra.mean()), 1e-12))
+    lda_sil = float(silhouette_score(Z_lda_te, y_te, metric="euclidean"))
+
     m = {
         "intra_mean": round(float(intra.mean()), 4),
         "inter_mean": round(float(inter.mean()), 4),
-        "intra_std": round(float(intra.std(ddof=1)), 4),
-        "inter_std": round(float(inter.std(ddof=1)), 4),
         "inter_intra_ratio": round(float(inter.mean() / max(float(intra.mean()), 1e-12)), 4),
+        "knn1_acc": round(knn1_acc, 2),
+        "lda_inter_intra_ratio": round(lda_ratio, 4),
+        "lda_silhouette": round(lda_sil, 4),
         "n_intra_pairs": int(same.sum()),
         "n_inter_pairs": int((~same).sum()),
         "cov_lda_acc": round(cov_lda, 2),
@@ -433,11 +478,16 @@ def geom_metrics(Z_tr, y_tr, Z_te, y_te, keep_dists: bool = False):
 
 
 def summarize_rows(rows: List[Dict[str, float]], keys: Tuple[str, ...], deterministic: bool = False) -> Dict:
-    out = {"deterministic": deterministic}
+    out = {"deterministic": deterministic, "n_seeds": len(rows)}
     for k in keys:
         vals = np.array([r[k] for r in rows], dtype=np.float64)
         out[f"{k}_mean"] = round(float(vals.mean()), 4)
-        out[f"{k}_sd"] = 0.0 if deterministic or len(vals) < 2 else round(float(vals.std(ddof=1)), 4)
+        if deterministic:
+            out[f"{k}_sd"] = 0.0
+        elif len(vals) < 2:
+            out[f"{k}_sd"] = None
+        else:
+            out[f"{k}_sd"] = round(float(vals.std(ddof=1)), 4)
     if "n_intra_pairs" in rows[0]:
         out["n_intra_pairs"] = rows[0]["n_intra_pairs"]
         out["n_inter_pairs"] = rows[0]["n_inter_pairs"]
@@ -445,13 +495,13 @@ def summarize_rows(rows: List[Dict[str, float]], keys: Tuple[str, ...], determin
 
 
 def plot_fig5(summary: Dict, dist_samples: Dict, out_dir: Path, n_id: int) -> None:
-    fig = plt.figure(figsize=(13.5, 7.6), dpi=300)
-    gs = fig.add_gridspec(2, 6, height_ratios=[1.0, 1.12], hspace=0.45, wspace=0.55)
+    fig = plt.figure(figsize=(14.5, 8.0), dpi=300)
+    gs = fig.add_gridspec(2, 6, height_ratios=[1.0, 1.15], hspace=0.48, wspace=0.55)
 
     dist_specs = [
         ("ea_only", "(a) EA Only (det.)", gs[0, 0:2]),
         ("ea_multiadv", "(b) EA + Multi-Adv (seed 42)", gs[0, 2:4]),
-        ("matched_noise", "(c) Matched Noise (seed 42)", gs[0, 4:6]),
+        ("matched_noise_global", "(c) Matched Noise (seed 42)", gs[0, 4:6]),
     ]
     for key, title, slot in dist_specs:
         ax = fig.add_subplot(slot)
@@ -471,35 +521,37 @@ def plot_fig5(summary: Dict, dist_samples: Dict, out_dir: Path, n_id: int) -> No
         ("raw", "Raw\n(det.)"),
         ("ea_only", "EA Only\n(det.)"),
         ("ea_multiadv", "EA +\nMulti-Adv"),
-        ("matched_noise", "Matched\nNoise"),
+        ("gain_matched", "Gain\n(same nMSE)"),
+        ("matched_noise_global", "Noise\n(global)"),
+        ("matched_noise_pt", "Noise\n(per-trial)"),
         ("noise_nmse4", "Noise\nnMSE=4"),
         ("noise_nmse16", "Noise\nnMSE=16"),
     ]
     x = np.arange(len(labels))
-    colors = ["#4C72B0", "#55A868", "#C44E52", "#DD8452", "#8172B3", "#937860"]
+    colors = ["#4C72B0", "#55A868", "#C44E52", "#E5AE38", "#DD8452", "#DA8BC3", "#8172B3", "#937860"]
 
     ax_r = fig.add_subplot(gs[1, 0:3])
-    rm = [summary[k]["inter_intra_ratio_mean"] for k, _ in labels]
-    rs = [summary[k]["inter_intra_ratio_sd"] for k, _ in labels]
-    ax_r.bar(x, rm, yerr=rs, capsize=4, color=colors, edgecolor="black", linewidth=0.8)
+    rm = [summary[k]["lda_inter_intra_ratio_mean"] for k, _ in labels]
+    rs = [summary[k]["lda_inter_intra_ratio_sd"] or 0.0 for k, _ in labels]
+    ax_r.bar(x, rm, yerr=rs, capsize=3, color=colors, edgecolor="black", linewidth=0.8)
     ax_r.axhline(1.0, color="gray", linestyle="--", linewidth=1.0)
     ax_r.set_xticks(x)
-    ax_r.set_xticklabels([l for _, l in labels], fontsize=9)
-    ax_r.set_ylabel("Inter / Intra Log-Euclidean Ratio", fontsize=10)
-    ax_r.set_title("(d) Test-Split Covariance Separation Ratio", fontsize=11, fontweight="bold")
+    ax_r.set_xticklabels([l for _, l in labels], fontsize=8)
+    ax_r.set_ylabel("LDA-Space Inter / Intra Ratio", fontsize=9.5)
+    ax_r.set_title("(d) Shrinkage-LDA Discriminant Separation", fontsize=10.5, fontweight="bold")
     ax_r.grid(axis="y", alpha=0.3)
 
     ax_a = fig.add_subplot(gs[1, 3:6])
     am = [summary[k]["cov_lda_acc_mean"] for k, _ in labels]
-    asd = [summary[k]["cov_lda_acc_sd"] for k, _ in labels]
+    asd = [summary[k]["cov_lda_acc_sd"] or 0.0 for k, _ in labels]
     chance = 100.0 / n_id
-    ax_a.bar(x, am, yerr=asd, capsize=4, color=colors, edgecolor="black", linewidth=0.8)
+    ax_a.bar(x, am, yerr=asd, capsize=3, color=colors, edgecolor="black", linewidth=0.8)
     ax_a.axhline(chance, color="black", linestyle=":", linewidth=1.1, label=f"Chance ({chance:.2f}%)")
     ax_a.set_xticks(x)
-    ax_a.set_xticklabels([l for _, l in labels], fontsize=9)
-    ax_a.set_ylabel("Cov-LDA Test Accuracy (%)", fontsize=10)
+    ax_a.set_xticklabels([l for _, l in labels], fontsize=8)
+    ax_a.set_ylabel("Cov-LDA Test Accuracy (%)", fontsize=9.5)
     ax_a.set_ylim(0, 108)
-    ax_a.set_title("(e) Scale-Invariant Cov-LDA Identification", fontsize=11, fontweight="bold")
+    ax_a.set_title("(e) Scale-Invariant Cov-LDA Identification", fontsize=10.5, fontweight="bold")
     ax_a.legend(fontsize=8.5, loc="upper right")
     ax_a.grid(axis="y", alpha=0.3)
 
@@ -515,11 +567,12 @@ def main() -> None:
     ap.add_argument("--audit-json", default="/content/drive/MyDrive/eegmmidb_cache/trial_level_matched_3seed_audit.json")
     ap.add_argument("--work-dir", default="/content/drive/MyDrive/eeg_privacy_workspace (1)/journal_ext")
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 123, 456])
-    ap.add_argument("--posthoc-seeds", type=int, nargs="*", default=[42], help="Seeds to run full post-hoc NN audit on (default: [42])")
+    ap.add_argument("--posthoc-seeds", type=int, nargs="*", default=[42])
     ap.add_argument("--lam", type=float, default=2.0)
     ap.add_argument("--mu", type=float, default=0.1)
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--split-seed", type=int, default=42)
+    ap.add_argument("--gate-tol", type=float, default=0.2)
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
@@ -549,28 +602,28 @@ def main() -> None:
     Xs_ea = {k: v.copy() for k, v in Xs_base.items()}
     ea_inplace(Xs_ea, Y_ID)
 
-    # Step 0: Zero-perturbation sanity gate
+    # Step 0: Tight zero-perturbation sanity gate (TOL = 0.2 pp ~ 3 test trials)
     Z_raw_tr, Z_raw_te = extract_log_cov(Xraw["tr"]), extract_log_cov(Xraw["te"])
     Z_ea_tr, Z_ea_te = extract_log_cov(Xs_ea["tr"]), extract_log_cov(Xs_ea["te"])
     bp_raw = eval_lda(extract_bp(Xraw["tr"], FS), Y_ID["tr"], extract_bp(Xraw["te"], FS), Y_ID["te"])
     cov_raw_m, _ = geom_metrics(Z_raw_tr, Y_ID["tr"], Z_raw_te, Y_ID["te"])
     cov_ea_m, ea_dists = geom_metrics(Z_ea_tr, Y_ID["tr"], Z_ea_te, Y_ID["te"], keep_dists=True)
-    print(f"[STEP 0 GATE] Raw BP-LDA : {bp_raw:6.2f}% (paper {paper_bp_raw}%)")
-    print(f"[STEP 0 GATE] Raw Cov-LDA: {cov_raw_m['cov_lda_acc']:6.2f}% (paper {paper_cov_raw}%) | ratio={cov_raw_m['inter_intra_ratio']}")
-    print(f"[STEP 0 GATE] EA  Cov-LDA: {cov_ea_m['cov_lda_acc']:6.2f}% (paper {paper_cov_ea}%) | ratio={cov_ea_m['inter_intra_ratio']}")
+    print(f"[STEP 0 GATE] Raw BP-LDA : {bp_raw:6.2f}% (paper {paper_bp_raw}%, tol=±{args.gate_tol})")
+    print(f"[STEP 0 GATE] Raw Cov-LDA: {cov_raw_m['cov_lda_acc']:6.2f}% (paper {paper_cov_raw}%) | logE_r={cov_raw_m['inter_intra_ratio']} | lda_r={cov_raw_m['lda_inter_intra_ratio']} | sil={cov_raw_m['lda_silhouette']}")
+    print(f"[STEP 0 GATE] EA  Cov-LDA: {cov_ea_m['cov_lda_acc']:6.2f}% (paper {paper_cov_ea}%, tol=±{args.gate_tol}) | logE_r={cov_ea_m['inter_intra_ratio']} | lda_r={cov_ea_m['lda_inter_intra_ratio']} | sil={cov_ea_m['lda_silhouette']}")
 
-    gate_ok = abs(bp_raw - paper_bp_raw) <= 0.8 and abs(cov_ea_m["cov_lda_acc"] - paper_cov_ea) <= 1.5
+    gate_ok = abs(bp_raw - paper_bp_raw) <= args.gate_tol and abs(cov_ea_m["cov_lda_acc"] - paper_cov_ea) <= args.gate_tol
     if not gate_ok and not args.force:
-        sys.exit("[ABORT] Step 0 sanity gate FAILED.")
+        sys.exit("[ABORT] Step 0 tight sanity gate FAILED (does not certify exact paper test split).")
     print("[STEP 0 GATE] PASSED!")
 
-    # Step 1: Canonical 3-seed checkpoints + distortion + geometry + selected post-hoc audit
-    g_keys = ("intra_mean", "inter_mean", "inter_intra_ratio", "cov_lda_acc")
+    g_keys = ("intra_mean", "inter_mean", "inter_intra_ratio", "knn1_acc", "lda_inter_intra_ratio", "lda_silhouette", "cov_lda_acc")
     d_keys = ("nmse_global", "nmse_per_trial", "pearson_r_trial", "x_out_std")
     a_keys = ("mi_posthoc", "id_eegnet", "id_shallow", "id_bp_lda", "id_cov_lda", "worst_case_id", *d_keys)
 
-    san_g, mat_g, n4_g, n16_g = [], [], [], []
-    san_d, mat_d, san_a = [], [], []
+    buckets = {k: [] for k in ("ea_multiadv", "gain_matched", "matched_noise_global", "matched_noise_pt", "noise_nmse4", "noise_nmse16")}
+    dist_buckets = {k: [] for k in ("ea_multiadv", "gain_matched", "matched_noise_global", "matched_noise_pt")}
+    san_a = []
     dist_samples = {"ea_only": ea_dists}
     per_seed = {}
     posthoc_set = set(args.posthoc_seeds)
@@ -580,15 +633,17 @@ def main() -> None:
         Xsan = train_or_load_sanitizer(
             Xs_ea, Y_MI, Y_ID, n_id, args.lam, args.mu, seed, args.epochs, ck_path, test_hash, device
         )
-        d_san = distortion_metrics(Xs_ea["te"], Xsan["te"])
-        san_d.append(d_san)
+        d_san_tr = distortion_metrics(Xs_ea["tr"], Xsan["tr"])
+        d_san_te = distortion_metrics(Xs_ea["te"], Xsan["te"])
+        dist_buckets["ea_multiadv"].append(d_san_te)
+
         m_san, san_dists = geom_metrics(
             extract_log_cov(Xsan["tr"]), Y_ID["tr"], extract_log_cov(Xsan["te"]), Y_ID["te"], keep_dists=(seed == args.seeds[0])
         )
-        san_g.append(m_san)
+        buckets["ea_multiadv"].append(m_san)
         if san_dists is not None:
             dist_samples["ea_multiadv"] = san_dists
-        print(f"[SAN s={seed}] nmse_g={d_san['nmse_global']} nmse_pt={d_san['nmse_per_trial']} r={d_san['pearson_r_trial']} | ratio={m_san['inter_intra_ratio']} | Cov-LDA={m_san['cov_lda_acc']}%")
+        print(f"[SAN  s={seed}] nmse_g={d_san_te['nmse_global']} nmse_pt={d_san_te['nmse_per_trial']} r={d_san_te['pearson_r_trial']} | logE_r={m_san['inter_intra_ratio']} lda_r={m_san['lda_inter_intra_ratio']} sil={m_san['lda_silhouette']} knn1={m_san['knn1_acc']}% Cov={m_san['cov_lda_acc']}%")
 
         seed_audit = None
         if seed in posthoc_set:
@@ -596,51 +651,87 @@ def main() -> None:
             san_a.append(seed_audit)
             ref_s = audit_ref["per_seed"].get(str(seed), {}).get("EA + Multi-Adv (λ=2.0)", {})
             print(f"  [AUDIT s={seed}] MI={seed_audit['mi_posthoc']} (ref {ref_s.get('mi_posthoc')}) | EEG={seed_audit['id_eegnet']} (ref {ref_s.get('id_eegnet')}) | Shl={seed_audit['id_shallow']} (ref {ref_s.get('id_shallow')}) | BP={seed_audit['id_bp_lda']} (ref {ref_s.get('id_bp_lda')}) | Cov={seed_audit['id_cov_lda']} (ref {ref_s.get('id_cov_lda')})")
+            if seed == args.seeds[0] and ref_s and not args.force:
+                assert abs(d_san_te["nmse_global"] - ref_s["nmse"]) <= 1.0, (
+                    f"Seed {seed} nMSE off paper: {d_san_te['nmse_global']} vs {ref_s['nmse']}"
+                )
+                assert abs(seed_audit["id_eegnet"] - ref_s["id_eegnet"]) <= 10.0, (
+                    f"Seed {seed} EEGNet off paper: {seed_audit['id_eegnet']} vs {ref_s['id_eegnet']}"
+                )
+                assert abs(seed_audit["id_shallow"] - ref_s["id_shallow"]) <= 15.0, (
+                    f"Seed {seed} Shallow off paper: {seed_audit['id_shallow']} vs {ref_s['id_shallow']}"
+                )
+                print(f"  [REPRO GATE s={seed}] PASSED!")
 
-        # Canonical matched-noise control: exact match_noise_nmse with sanitizer global nMSE target (matching run_noise_control.py line 212)
-        target_nmse = d_san["nmse_global"]
-        Xn_tr, _ = match_noise_nmse(Xs_ea["tr"], target_nmse, seed=seed * 10 + 1, mode="band", fs=FS)
-        Xn_te, _ = match_noise_nmse(Xs_ea["te"], target_nmse, seed=seed * 10 + 2, mode="band", fs=FS)
-        d_mat = distortion_metrics(Xs_ea["te"], Xn_te)
-        mat_d.append(d_mat)
-        m_mat, mat_dists = geom_metrics(
-            extract_log_cov(Xn_tr), Y_ID["tr"], extract_log_cov(Xn_te), Y_ID["te"], keep_dists=(seed == args.seeds[0])
+        # 1) Gain control (equal global nMSE per split, zero information loss)
+        Xg_tr, _ = match_noise_nmse(Xs_ea["tr"], d_san_tr["nmse_global"], seed=seed * 10 + 5, mode="gain", fs=FS)
+        Xg_te, _ = match_noise_nmse(Xs_ea["te"], d_san_te["nmse_global"], seed=seed * 10 + 6, mode="gain", fs=FS)
+        d_gain = distortion_metrics(Xs_ea["te"], Xg_te)
+        dist_buckets["gain_matched"].append(d_gain)
+        m_gain, _ = geom_metrics(extract_log_cov(Xg_tr), Y_ID["tr"], extract_log_cov(Xg_te), Y_ID["te"])
+        buckets["gain_matched"].append(m_gain)
+        print(f"[GAIN s={seed}] nmse_g={d_gain['nmse_global']} r={d_gain['pearson_r_trial']} | logE_r={m_gain['inter_intra_ratio']} lda_r={m_gain['lda_inter_intra_ratio']} sil={m_gain['lda_silhouette']} Cov={m_gain['cov_lda_acc']}%")
+
+        # 2) Matched band-limited noise (global nMSE per split; no test stat used on train)
+        Xng_tr, _ = match_noise_nmse(Xs_ea["tr"], d_san_tr["nmse_global"], seed=seed * 10 + 1, mode="band", fs=FS)
+        Xng_te, _ = match_noise_nmse(Xs_ea["te"], d_san_te["nmse_global"], seed=seed * 10 + 2, mode="band", fs=FS)
+        d_mat_g = distortion_metrics(Xs_ea["te"], Xng_te)
+        dist_buckets["matched_noise_global"].append(d_mat_g)
+        m_mat_g, mat_dists = geom_metrics(
+            extract_log_cov(Xng_tr), Y_ID["tr"], extract_log_cov(Xng_te), Y_ID["te"], keep_dists=(seed == args.seeds[0])
         )
-        mat_g.append(m_mat)
+        buckets["matched_noise_global"].append(m_mat_g)
         if mat_dists is not None:
-            dist_samples["matched_noise"] = mat_dists
-        print(f"[MAT s={seed}] nmse_g={d_mat['nmse_global']} nmse_pt={d_mat['nmse_per_trial']} r={d_mat['pearson_r_trial']} | ratio={m_mat['inter_intra_ratio']} | Cov-LDA={m_mat['cov_lda_acc']}%")
+            dist_samples["matched_noise_global"] = mat_dists
+        print(f"[N-GL s={seed}] nmse_g={d_mat_g['nmse_global']} nmse_pt={d_mat_g['nmse_per_trial']} r={d_mat_g['pearson_r_trial']} | logE_r={m_mat_g['inter_intra_ratio']} lda_r={m_mat_g['lda_inter_intra_ratio']} sil={m_mat_g['lda_silhouette']} Cov={m_mat_g['cov_lda_acc']}%")
 
-        for target, bucket, tag in [(4.0, n4_g, "N4 "), (16.0, n16_g, "N16")]:
+        # 3) Matched band-limited noise (exact per-trial vector nMSE per split)
+        vec_tr = per_trial_nmse_vec(Xs_ea["tr"], Xsan["tr"])
+        vec_te = per_trial_nmse_vec(Xs_ea["te"], Xsan["te"])
+        Xnp_tr, _ = match_noise_nmse(Xs_ea["tr"], vec_tr, seed=seed * 10 + 3, mode="band", fs=FS)
+        Xnp_te, _ = match_noise_nmse(Xs_ea["te"], vec_te, seed=seed * 10 + 4, mode="band", fs=FS)
+        d_mat_pt = distortion_metrics(Xs_ea["te"], Xnp_te)
+        dist_buckets["matched_noise_pt"].append(d_mat_pt)
+        m_mat_pt, _ = geom_metrics(extract_log_cov(Xnp_tr), Y_ID["tr"], extract_log_cov(Xnp_te), Y_ID["te"])
+        buckets["matched_noise_pt"].append(m_mat_pt)
+        print(f"[N-PT s={seed}] nmse_g={d_mat_pt['nmse_global']} nmse_pt={d_mat_pt['nmse_per_trial']} r={d_mat_pt['pearson_r_trial']} | logE_r={m_mat_pt['inter_intra_ratio']} lda_r={m_mat_pt['lda_inter_intra_ratio']} sil={m_mat_pt['lda_silhouette']} Cov={m_mat_pt['cov_lda_acc']}%")
+
+        # 4) Fixed-nMSE noise anchors (4, 16)
+        fixed_res = {}
+        for target, bkey, tag in [(4.0, "noise_nmse4", "N4  "), (16.0, "noise_nmse16", "N16 ")]:
             Xf_tr, _ = match_noise_nmse(Xs_ea["tr"], target, seed=seed * 100 + int(target) * 2 + 1, mode="band", fs=FS)
             Xf_te, _ = match_noise_nmse(Xs_ea["te"], target, seed=seed * 100 + int(target) * 2 + 2, mode="band", fs=FS)
             mf, _ = geom_metrics(extract_log_cov(Xf_tr), Y_ID["tr"], extract_log_cov(Xf_te), Y_ID["te"])
-            bucket.append(mf)
-            print(f"[{tag} s={seed}] ratio={mf['inter_intra_ratio']} | Cov-LDA={mf['cov_lda_acc']}%")
+            buckets[bkey].append(mf)
+            fixed_res[bkey] = mf
+            print(f"[{tag} s={seed}] logE_r={mf['inter_intra_ratio']} lda_r={mf['lda_inter_intra_ratio']} sil={mf['lda_silhouette']} Cov={mf['cov_lda_acc']}%")
 
-        per_seed[str(seed)] = {
-            "distortion_san": d_san,
-            "distortion_matched_noise": d_mat,
+        seed_payload = {
+            "seed": seed,
+            "distortion_san_tr": d_san_tr,
+            "distortion_san_te": d_san_te,
+            "distortion_gain_matched": d_gain,
+            "distortion_matched_noise_global": d_mat_g,
+            "distortion_matched_noise_pt": d_mat_pt,
             "geom_san": m_san,
-            "geom_matched_noise": m_mat,
+            "geom_gain_matched": m_gain,
+            "geom_matched_noise_global": m_mat_g,
+            "geom_matched_noise_pt": m_mat_pt,
+            **{f"geom_{k}": v for k, v in fixed_res.items()},
             "posthoc_audit_san": seed_audit,
         }
-        del Xsan, Xn_tr, Xn_te
+        per_seed[str(seed)] = seed_payload
+        atomic_write_json(res_dir / f"cov_geom_seed{seed}_lam{args.lam}_mu{args.mu}.json", seed_payload)
+        del Xsan, Xg_tr, Xg_te, Xng_tr, Xng_te, Xnp_tr, Xnp_te
         gc.collect()
 
     summary_geom = {
         "raw": summarize_rows([cov_raw_m], g_keys, deterministic=True),
         "ea_only": summarize_rows([cov_ea_m], g_keys, deterministic=True),
-        "ea_multiadv": summarize_rows(san_g, g_keys),
-        "matched_noise": summarize_rows(mat_g, g_keys),
-        "noise_nmse4": summarize_rows(n4_g, g_keys),
-        "noise_nmse16": summarize_rows(n16_g, g_keys),
+        **{k: summarize_rows(v, g_keys, deterministic=False) for k, v in buckets.items()},
     }
-    summary_dist = {
-        "ea_multiadv": summarize_rows(san_d, d_keys),
-        "matched_noise": summarize_rows(mat_d, d_keys),
-    }
-    summary_audit = summarize_rows(san_a, a_keys, deterministic=(len(san_a) < 2)) if san_a else None
+    summary_dist = {k: summarize_rows(v, d_keys, deterministic=False) for k, v in dist_buckets.items()}
+    summary_audit = summarize_rows(san_a, a_keys, deterministic=False) if san_a else None
 
     out = {
         "meta": {
@@ -656,9 +747,11 @@ def main() -> None:
             "epochs": args.epochs,
             "sanitizer_selection": "final_epoch",
             "posthoc_nn_selection": "best_val_acc",
-            "noise_matching": "noise_control_ea.match_noise_nmse(mode='band', target=san_nmse_global)",
+            "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),
+            "noise_matching": "noise_control_ea.match_noise_nmse (split-wise train/test targets; global, per-trial vector, and gain controls)",
         },
         "step0_gate": {
+            "tol": args.gate_tol,
             "bp_raw": round(bp_raw, 2),
             "paper_bp_raw": paper_bp_raw,
             "cov_raw": cov_raw_m["cov_lda_acc"],
@@ -674,7 +767,7 @@ def main() -> None:
         "per_seed": per_seed,
     }
     out_json = res_dir / "cov_geometry_canonical.json"
-    out_json.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    atomic_write_json(out_json, out)
     plot_fig5(summary_geom, dist_samples, fig_dir, n_id)
     print(f"\n[DONE] Saved {out_json}")
     print(f"[DONE] Saved {fig_dir / 'fig5_cov_geometry.png'} and .pdf")
