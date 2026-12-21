@@ -1,16 +1,18 @@
 # Journal Extension Master Plan (`journal-extension`)
 
-## Locked Invariants & Known Root Causes
-- Draft file: `paper/journal_draft.tex` (branched from frozen `main:ICB14_MohammadRezaFekri.tex`).
-- Canonical dataset: 106 subjects (exclude `{88, 92, 100}`), 1–40 Hz bandpass, NO per-trial z-score (`4,748` trials, `2769/396/1583` split, `split_seed=42`).
-- Current Drive issue: `eegmmidb_mi.npz` is z-scored (`4,767` trials); `eegmmidb_mi_106_1_40hz.npz` is missing on Drive.
-- Code issue: `scripts/run_cov_geometry.py` needs `StandardScaler()` before `LinearDiscriminantAnalysis` to match paper `eval_lda`.
-- Existing 3-seed checkpoints on Drive: `eeg_privacy_workspace (1)/shared_data/pretrained_sanitizers/` (trained on z-scored cache).
+## Canonical Source (Verified from `Untitled0.ipynb` Cell 0 + `run_noise_control.py`)
+- Dataset: `/content/drive/MyDrive/eegmmidb_cache/runlevel_cache.npz` (1–40 Hz, NO per-trial z-score, 106 subjects, 4,748 trials, `2769/396/1583` split, `split_seed=42`).
+- Reference audit: `/content/drive/MyDrive/eegmmidb_cache/trial_level_matched_3seed_audit.json`.
+- Sanitizer: `ResidualSanitizer` (two depthwise-separable Conv1d blocks, k=15, zero-init last layer).
+- Training: `LAM_ADV=2.0, MU_FID=0.1, epochs=60, ramp=10, lr=1e-3, bs=64` — **final epoch 60** (no val selection on sanitizer; `eval_posthoc_nn` uses val selection over 45 epochs).
+- Noise control: directly imports canonical `match_noise_nmse` from `scripts/noise_control_ea.py` (mode=`band`, `[1, 40]` Hz). Logs both `nmse_global` and `nmse_per_trial`, plus `pearson_r_trial`.
+- Cov-LDA / BP-LDA: `StandardScaler` fit on `tr` only -> `LDA(solver='lsqr', shrinkage='auto')`; `extract_log_cov(eps=1e-5)` with `sqrt(2)` off-diagonal weighting; `extract_bp` bands `[(1,4), (4,8), (8,13), (13,30), (30,45)]`, `nperseg=256`.
+- Persistent Drive output: `/content/drive/MyDrive/eeg_privacy_workspace (1)/journal_ext/`.
 
-## Execution Queue (Strict Order)
-- [ ] **Step 0 (Gate):** Confirm `eval_lda` (`StandardScaler`) + rebuild/locate canonical 4,748-trial non-z-scored cache so `EA Only Cov-LDA ≈ 96.59%`.
-- [ ] **Step 1 (Track 1 - Cov Geometry):** Patch `scripts/run_cov_geometry.py`, run 3 seeds on test split, generate `results/cov_geometry_trial_test.json` & `figures/fig5_cov_geometry.(png|pdf)`, update `paper/journal_draft.tex`.
-- [ ] **Step 2 (Track 2 - Adaptive/Denoising Attackers):** Implement & run `scripts/run_adaptive_attackers.py` (3 seeds), update `paper/journal_draft.tex`.
-- [ ] **Step 3 (Track 3 - Loss Ablation λ, μ):** Run λ and μ sweeps + unified post-hoc audit, add table/figure to `paper/journal_draft.tex`.
-- [x] **Step 4a (Track 4 - Auditing Checklist):** Added `\subsection{Recommended Auditing Checklist}` (`2820e3a`).
-- [ ] **Step 4b (Track 4 & 5 - Final Polish):** Merge Pearson `r` with `nMSE` table, resolve Step 2/3 `\ref` TODOs in checklist, final XeLaTeX compile.
+## Strict Execution Queue
+- [ ] **Step 0 (Gate):** Local `scripts/test_parity.py` + Colab gate on `runlevel_cache.npz` (`Raw BP-LDA ≈ 99.56%`, `EA Cov-LDA ≈ 96.59%`, seed 42 full post-hoc audit check).
+- [ ] **Step 1 (Track 1 - Cov Geometry):** Canonical 3-seed `ResidualSanitizer` checkpoints on Drive + Log-Euclidean intra/inter distances & `Cov-LDA` on `test` -> `cov_geometry_canonical.json` & `fig5_cov_geometry.(png|pdf)`.
+- [ ] **Step 2 (Track 2 - Adaptive/Denoising Attackers):** Denoising/filtering attackers on matched noise + sanitizer + EA (3 seeds).
+- [ ] **Step 3 (Track 3 - Loss Ablation):** Sweep `lambda` and `mu` using the same `ResidualSanitizer` trainer and audit pipeline.
+- [x] **Step 4a (Track 4 - Auditing Checklist):** Inserted `\subsection{Recommended Auditing Checklist}` (`2820e3a`).
+- [ ] **Step 4b (Track 4 & 5 - Manuscript Sync & Polish):** Fix sanitizer epoch-60 wording (replace `dcb5e73` val-selection note), clarify global vs per-trial nMSE, merge Pearson `r` with `nMSE`, insert Step 1–3 tables/figures & checklist `\ref`s, final XeLaTeX compile.
