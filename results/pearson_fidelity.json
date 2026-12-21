@@ -1,0 +1,9 @@
+{
+  "source": "theoretical_from_sweep_json",
+  "metrics": {
+    "theoretical_r_nmse_0.25": 0.8944,
+    "theoretical_r_nmse_1.0": 0.7071,
+    "theoretical_r_nmse_4.0": 0.4472,
+    "theoretical_r_nmse_16.0": 0.2425
+  }
+}
