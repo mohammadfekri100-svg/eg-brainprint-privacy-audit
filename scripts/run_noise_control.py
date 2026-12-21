@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from progress import Progress
 from noise_control_ea import match_noise_nmse
+import math, time, re
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--noise", choices=["band", "white", "gain"], default="band")
@@ -87,6 +88,7 @@ lines = "".join(nb["cells"][args.cell]["source"]).splitlines()
 a = next(i for i, l in enumerate(lines) if l.startswith("class GRLFn"))
 b = next(i for i, l in enumerate(lines) if l.startswith("def train_multi_adv"))
 exec("\n".join(lines[a:b]), globals())
+globals().setdefault("math", __import__("math"))
 missing = [f for f in ("eval_lda", "extract_bp", "extract_log_cov", "run_unified_audit") if f not in globals()]
 if missing:
     P.stop(); sys.exit(f"[ABORT] not defined in notebook cell {args.cell} lines {a}-{b}: {missing}")

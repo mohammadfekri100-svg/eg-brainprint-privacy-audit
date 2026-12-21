@@ -1,0 +1,375 @@
+{
+  "condition": "EA + band perturbation (matched nMSE)",
+  "split": "matched",
+  "noise": "band",
+  "seeds": [
+    42,
+    123,
+    456
+  ],
+  "cache": "/content/drive/MyDrive/eegmmidb_cache/eegmmidb_mi_106_1_40hz.npz",
+  "sanity": {
+    "bp_raw": 99.56,
+    "cov_ea": 96.59
+  },
+  "sanitizer_reference": {
+    "mi_posthoc": {
+      "mean": 78.84,
+      "std": 0.83
+    },
+    "id_eegnet": {
+      "mean": 13.96,
+      "std": 4.35
+    },
+    "id_shallow": {
+      "mean": 40.35,
+      "std": 7.17
+    },
+    "id_bp_lda": {
+      "mean": 97.64,
+      "std": 1.83
+    },
+    "id_cov_lda": {
+      "mean": 99.77,
+      "std": 0.13
+    },
+    "worst_case_id": {
+      "mean": 99.79,
+      "std": 0.1
+    },
+    "nmse": {
+      "mean": 4.04,
+      "std": 1.07
+    }
+  },
+  "grid": {
+    "0.25": {
+      "per_seed": {
+        "42": {
+          "mi_posthoc": 80.23,
+          "id_eegnet": 14.4,
+          "id_shallow": 36.01,
+          "id_bp_lda": 99.75,
+          "id_cov_lda": 93.43,
+          "worst_case_id": 99.75,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 0.2656,
+          "nmse": 0.25,
+          "x_in_std": 1.0307,
+          "x_san_std": 1.1524,
+          "delta_std": 0.5154,
+          "target_nmse": 0.25,
+          "realized_nmse": 0.25
+        },
+        "123": {
+          "mi_posthoc": 79.79,
+          "id_eegnet": 11.05,
+          "id_shallow": 26.22,
+          "id_bp_lda": 99.81,
+          "id_cov_lda": 93.56,
+          "worst_case_id": 99.81,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 0.2656,
+          "nmse": 0.25,
+          "x_in_std": 1.0307,
+          "x_san_std": 1.1524,
+          "delta_std": 0.5154,
+          "target_nmse": 0.25,
+          "realized_nmse": 0.25
+        },
+        "456": {
+          "mi_posthoc": 79.53,
+          "id_eegnet": 15.79,
+          "id_shallow": 48.14,
+          "id_bp_lda": 99.87,
+          "id_cov_lda": 93.18,
+          "worst_case_id": 99.87,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 0.2656,
+          "nmse": 0.25,
+          "x_in_std": 1.0307,
+          "x_san_std": 1.1522,
+          "delta_std": 0.5154,
+          "target_nmse": 0.25,
+          "realized_nmse": 0.25
+        }
+      },
+      "summary": {
+        "mi_posthoc": {
+          "mean": 79.85,
+          "std": 0.35
+        },
+        "id_eegnet": {
+          "mean": 13.75,
+          "std": 2.44
+        },
+        "id_shallow": {
+          "mean": 36.79,
+          "std": 10.98
+        },
+        "id_bp_lda": {
+          "mean": 99.81,
+          "std": 0.06
+        },
+        "id_cov_lda": {
+          "mean": 93.39,
+          "std": 0.19
+        },
+        "worst_case_id": {
+          "mean": 99.81,
+          "std": 0.06
+        },
+        "realized_nmse": {
+          "mean": 0.25,
+          "std": 0.0
+        }
+      }
+    },
+    "1.0": {
+      "per_seed": {
+        "42": {
+          "mi_posthoc": 79.79,
+          "id_eegnet": 6.51,
+          "id_shallow": 11.37,
+          "id_bp_lda": 98.74,
+          "id_cov_lda": 60.33,
+          "worst_case_id": 98.74,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 1.0624,
+          "nmse": 1.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 1.4576,
+          "delta_std": 1.0307,
+          "target_nmse": 1.0,
+          "realized_nmse": 1.0
+        },
+        "123": {
+          "mi_posthoc": 80.1,
+          "id_eegnet": 6.0,
+          "id_shallow": 7.64,
+          "id_bp_lda": 98.55,
+          "id_cov_lda": 59.51,
+          "worst_case_id": 98.55,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 1.0624,
+          "nmse": 1.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 1.4578,
+          "delta_std": 1.0307,
+          "target_nmse": 1.0,
+          "realized_nmse": 1.0
+        },
+        "456": {
+          "mi_posthoc": 79.22,
+          "id_eegnet": 9.85,
+          "id_shallow": 12.76,
+          "id_bp_lda": 99.12,
+          "id_cov_lda": 59.89,
+          "worst_case_id": 99.12,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 1.0624,
+          "nmse": 1.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 1.4574,
+          "delta_std": 1.0307,
+          "target_nmse": 1.0,
+          "realized_nmse": 1.0
+        }
+      },
+      "summary": {
+        "mi_posthoc": {
+          "mean": 79.7,
+          "std": 0.45
+        },
+        "id_eegnet": {
+          "mean": 7.45,
+          "std": 2.09
+        },
+        "id_shallow": {
+          "mean": 10.59,
+          "std": 2.65
+        },
+        "id_bp_lda": {
+          "mean": 98.8,
+          "std": 0.29
+        },
+        "id_cov_lda": {
+          "mean": 59.91,
+          "std": 0.41
+        },
+        "worst_case_id": {
+          "mean": 98.8,
+          "std": 0.29
+        },
+        "realized_nmse": {
+          "mean": 1.0,
+          "std": 0.0
+        }
+      }
+    },
+    "4.0": {
+      "per_seed": {
+        "42": {
+          "mi_posthoc": 79.34,
+          "id_eegnet": 3.35,
+          "id_shallow": 3.1,
+          "id_bp_lda": 76.94,
+          "id_cov_lda": 4.74,
+          "worst_case_id": 76.94,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 4.2495,
+          "nmse": 4.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 2.3047,
+          "delta_std": 2.0614,
+          "target_nmse": 4.0,
+          "realized_nmse": 4.0
+        },
+        "123": {
+          "mi_posthoc": 80.48,
+          "id_eegnet": 2.72,
+          "id_shallow": 2.34,
+          "id_bp_lda": 78.33,
+          "id_cov_lda": 4.3,
+          "worst_case_id": 78.33,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 4.2495,
+          "nmse": 4.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 2.3049,
+          "delta_std": 2.0614,
+          "target_nmse": 4.0,
+          "realized_nmse": 4.0
+        },
+        "456": {
+          "mi_posthoc": 78.58,
+          "id_eegnet": 3.98,
+          "id_shallow": 2.97,
+          "id_bp_lda": 78.33,
+          "id_cov_lda": 5.12,
+          "worst_case_id": 78.33,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 4.2495,
+          "nmse": 4.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 2.3045,
+          "delta_std": 2.0614,
+          "target_nmse": 4.0,
+          "realized_nmse": 4.0
+        }
+      },
+      "summary": {
+        "mi_posthoc": {
+          "mean": 79.47,
+          "std": 0.96
+        },
+        "id_eegnet": {
+          "mean": 3.35,
+          "std": 0.63
+        },
+        "id_shallow": {
+          "mean": 2.8,
+          "std": 0.41
+        },
+        "id_bp_lda": {
+          "mean": 77.87,
+          "std": 0.8
+        },
+        "id_cov_lda": {
+          "mean": 4.72,
+          "std": 0.41
+        },
+        "worst_case_id": {
+          "mean": 77.87,
+          "std": 0.8
+        },
+        "realized_nmse": {
+          "mean": 4.0,
+          "std": 0.0
+        }
+      }
+    },
+    "16.0": {
+      "per_seed": {
+        "42": {
+          "mi_posthoc": 77.26,
+          "id_eegnet": 2.02,
+          "id_shallow": 1.71,
+          "id_bp_lda": 7.96,
+          "id_cov_lda": 1.14,
+          "worst_case_id": 7.96,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 16.9978,
+          "nmse": 16.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 4.2497,
+          "delta_std": 4.1228,
+          "target_nmse": 16.0,
+          "realized_nmse": 16.0
+        },
+        "123": {
+          "mi_posthoc": 76.94,
+          "id_eegnet": 0.88,
+          "id_shallow": 0.82,
+          "id_bp_lda": 8.91,
+          "id_cov_lda": 1.07,
+          "worst_case_id": 8.91,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 16.9978,
+          "nmse": 16.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 4.2499,
+          "delta_std": 4.1228,
+          "target_nmse": 16.0,
+          "realized_nmse": 16.0
+        },
+        "456": {
+          "mi_posthoc": 78.21,
+          "id_eegnet": 1.77,
+          "id_shallow": 0.69,
+          "id_bp_lda": 8.91,
+          "id_cov_lda": 1.71,
+          "worst_case_id": 8.91,
+          "worst_attacker": "BP-LDA",
+          "fidelity_mse": 16.9978,
+          "nmse": 16.0,
+          "x_in_std": 1.0307,
+          "x_san_std": 4.2494,
+          "delta_std": 4.1228,
+          "target_nmse": 16.0,
+          "realized_nmse": 16.0
+        }
+      },
+      "summary": {
+        "mi_posthoc": {
+          "mean": 77.47,
+          "std": 0.66
+        },
+        "id_eegnet": {
+          "mean": 1.56,
+          "std": 0.6
+        },
+        "id_shallow": {
+          "mean": 1.07,
+          "std": 0.56
+        },
+        "id_bp_lda": {
+          "mean": 8.59,
+          "std": 0.55
+        },
+        "id_cov_lda": {
+          "mean": 1.31,
+          "std": 0.35
+        },
+        "worst_case_id": {
+          "mean": 8.59,
+          "std": 0.55
+        },
+        "realized_nmse": {
+          "mean": 16.0,
+          "std": 0.0
+        }
+      }
+    }
+  }
+}
