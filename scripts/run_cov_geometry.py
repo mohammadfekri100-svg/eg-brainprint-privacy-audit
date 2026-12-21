@@ -1,269 +1,295 @@
 #!/usr/bin/env python3
-"""Step 2 (journal-extension): Log-Euclidean covariance geometry audit."""
+"""Step 2: Log-Euclidean Covariance Geometry & Cov-LDA Sanity Audit on held-out test split."""
 
 from __future__ import annotations
 
 import argparse
+import ast
+import hashlib
 import json
 import os
-import time
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+import torch
+from scipy.spatial.distance import pdist
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import StratifiedShuffleSplit
 
 
-def resolve_paths(args: argparse.Namespace) -> Tuple[Path, Path, Path, Path]:
-    data_cache = Path(
-        args.data_cache
-        or os.environ.get("EEG_DATA_CACHE", "/content/drive/MyDrive/eeg_privacy_workspace/shared_data/eegmmidb_106_1-40Hz_v1")
-    )
-    ckpt_dir = Path(
-        args.ckpt_dir
-        or os.environ.get("PRETRAINED_CKPT_DIR", "/content/drive/MyDrive/eeg_privacy_workspace/shared_data/pretrained_sanitizers")
-    )
-    results_dir = Path(
-        args.results_dir
-        or os.environ.get("EXP_RESULTS_DIR", "results/cov_geometry")
-    )
-    figures_dir = Path(
-        args.figures_dir
-        or os.environ.get("EXP_FIGURES_DIR", "figures/cov_geometry")
-    )
-    results_dir.mkdir(parents=True, exist_ok=True)
-    figures_dir.mkdir(parents=True, exist_ok=True)
-    return data_cache, ckpt_dir, results_dir, figures_dir
+def load_sanitizer_class(nb_path: Path) -> None:
+    nb = json.load(open(nb_path, encoding="utf-8"))
+    target_src = None
+    for cell in nb["cells"]:
+        csrc = "".join(cell.get("source", []))
+        if "class SignalSanitizer" in csrc and "def grad_reverse" in csrc:
+            target_src = csrc
+            break
+    if target_src is None:
+        raise RuntimeError(f"Could not find SignalSanitizer in {nb_path}")
+    tree = ast.parse(target_src)
+    snippets = []
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name == "SignalSanitizer":
+            seg = ast.get_source_segment(target_src, node)
+            if seg:
+                snippets.append(seg)
+    exec("\n\n".join(snippets), globals())
 
 
-def find_npz_dataset(data_cache: Path) -> Path:
-    if data_cache.is_file() and data_cache.suffix == ".npz":
-        return data_cache
-    candidates = sorted(data_cache.rglob("*.npz"))
-    if not candidates:
-        raise FileNotFoundError(f"No .npz dataset found under EEG_DATA_CACHE={data_cache}")
-    for c in candidates:
-        if "mi" in c.name.lower() or "eegmmidb" in c.name.lower():
-            return c
-    return candidates[0]
+def load_cohort_106(npz_path: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    d = np.load(npz_path, allow_pickle=True)
+    X = np.asarray(d["X"], dtype=np.float32)
+    y_mi = np.asarray(d["y_mi"], dtype=np.int64).reshape(-1)
+    y_id = np.asarray(d["y_id"], dtype=np.int64).reshape(-1)
+    if "subjects" in d and np.asarray(d["subjects"]).ndim == 1:
+        uniq_map = np.asarray(d["subjects"]).reshape(-1)
+        subj_1based = uniq_map[y_id] if (y_id.min() == 0 and y_id.max() < len(uniq_map) and uniq_map.min() == 1) else y_id
+    else:
+        subj_1based = y_id
+    keep = ~np.isin(subj_1based, [88, 92, 100])
+    X, y_mi, subj_1based = X[keep], y_mi[keep], subj_1based[keep]
+    _, y_id_remap = np.unique(subj_1based, return_inverse=True)
+    assert len(np.unique(y_id_remap)) == 106
+    assert X.shape[0] in (4748, 4767)
+    return X, y_mi, y_id_remap.astype(np.int64)
 
 
-def load_dataset(npz_path: Path) -> Tuple[np.ndarray, np.ndarray]:
-    data = np.load(npz_path, allow_pickle=True)
-    x_key = next((k for k in ["X", "x", "signals", "epochs", "data"] if k in data), None)
-    if x_key is None:
-        raise KeyError(f"Could not infer X key in {npz_path}. Keys: {list(data.keys())}")
-    X = np.asarray(data[x_key], dtype=np.float64)
-    if X.ndim != 3:
-        raise ValueError(f"Expected 3D X, got {X.shape}")
-
-    n_trials = X.shape[0]
-    subj_candidates = ["y_id", "s", "subj", "y_subj", "subject_ids", "subj_ids", "groups", "subjects"]
-    s_key = next(
-        (k for k in subj_candidates if k in data and np.asarray(data[k]).reshape(-1).shape[0] == n_trials),
-        None,
-    )
-    if s_key is None:
-        shapes = {k: np.asarray(data[k]).shape for k in data.keys()}
-        raise KeyError(f"No per-trial subject array of length {n_trials} found. Shapes: {shapes}")
-
-    subjects = np.asarray(data[s_key]).reshape(-1)
-    if "subjects" in data and np.asarray(data["subjects"]).ndim == 1:
-        uniq_map = np.asarray(data["subjects"]).reshape(-1)
-        if subjects.min() == 0 and subjects.max() < len(uniq_map) and uniq_map.min() == 1:
-            subjects = uniq_map[subjects]
-
-    excluded = np.array([88, 92, 100], dtype=subjects.dtype)
-    keep_mask = ~np.isin(subjects, excluded)
-    X, subjects = X[keep_mask], subjects[keep_mask]
-
-    n_subj = len(np.unique(subjects))
-    assert n_subj == 106, f"Expected 106 subjects after excluding {{88,92,100}}, got {n_subj}"
-    assert X.shape[0] in (4748, 4767), f"Unexpected trial count after excluding {{88,92,100}}: {X.shape[0]}"
-    return X, subjects
+def make_paper_trial_split(y_id: np.ndarray, split_seed: int = 42):
+    s1 = StratifiedShuffleSplit(n_splits=1, test_size=1.0 / 3.0, random_state=split_seed)
+    trval_idx, te_idx = next(s1.split(np.zeros(len(y_id)), y_id))
+    s2 = StratifiedShuffleSplit(n_splits=1, test_size=0.125, random_state=split_seed)
+    tr_rel, val_rel = next(s2.split(np.zeros(len(trval_idx)), y_id[trval_idx]))
+    tr_idx, val_idx = trval_idx[tr_rel], trval_idx[val_rel]
+    test_hash = hashlib.sha256(np.sort(te_idx).tobytes()).hexdigest()[:16]
+    return tr_idx, val_idx, te_idx, test_hash
 
 
-def apply_ea(X: np.ndarray, subjects: np.ndarray, reg: float = 1e-4) -> np.ndarray:
-    out = np.empty_like(X, dtype=np.float64)
-    for s in np.unique(subjects):
-        idx = np.where(subjects == s)[0]
-        Xs = X[idx]
-        covs = np.einsum("nct,ndt->ncd", Xs, Xs) / max(Xs.shape[-1], 1)
-        eigvals, eigvecs = np.linalg.eigh(covs.mean(axis=0))
-        eigvals = np.clip(eigvals, reg, None)
-        inv_sqrt = (eigvecs * (1.0 / np.sqrt(eigvals))) @ eigvecs.T
-        out[idx] = np.einsum("cd,ndt->nct", inv_sqrt, Xs)
+def compute_ea_matrices(X: np.ndarray, y_id: np.ndarray, train_idx: np.ndarray, eps: float = 1e-5) -> Dict[int, np.ndarray]:
+    mats = {}
+    X_tr = X[train_idx].astype(np.float64)
+    y_tr = y_id[train_idx]
+    for s in np.unique(y_id):
+        Xs = X_tr[y_tr == s]
+        R_bar = (np.einsum("nct,ndt->ncd", Xs, Xs) / max(Xs.shape[-1], 1)).mean(axis=0)
+        eigvals, eigvecs = np.linalg.eigh(R_bar)
+        eigvals = np.clip(eigvals, eps * max(float(eigvals.max()), 1e-12), None)
+        mats[int(s)] = (eigvecs * (1.0 / np.sqrt(eigvals))) @ eigvecs.T
+    return mats
+
+
+def apply_ea_matrices(X: np.ndarray, y_id: np.ndarray, mats: Dict[int, np.ndarray]) -> np.ndarray:
+    out = np.empty_like(X, dtype=np.float32)
+    for s, inv_sqrt in mats.items():
+        idx = np.where(y_id == s)[0]
+        out[idx] = np.einsum("cd,ndt->nct", inv_sqrt, X[idx].astype(np.float64)).astype(np.float32)
     return out
 
 
-def band_limited_noise_matched(
-    X_ref: np.ndarray,
-    target_nmse: float,
-    fs: float,
-    f_low: float,
-    f_high: float,
-    rng: np.random.Generator,
-) -> np.ndarray:
-    n_trials, n_ch, n_samples = X_ref.shape
-    noise = rng.standard_normal((n_trials, n_ch, n_samples))
-    freqs = np.fft.rfftfreq(n_samples, d=1.0 / fs)
-    mask = (freqs >= f_low) & (freqs <= f_high)
-    if not np.any(mask):
-        mask = np.ones_like(freqs, dtype=bool)
-    spec = np.fft.rfft(noise, axis=-1)
-    spec[:, :, ~mask] = 0.0
-    noise = np.fft.irfft(spec, n=n_samples, axis=-1)
-    ref_pow = np.sum(X_ref ** 2, axis=(1, 2), keepdims=True) + 1e-12
-    noi_pow = np.sum(noise ** 2, axis=(1, 2), keepdims=True) + 1e-12
-    return noise * np.sqrt(target_nmse * ref_pow / noi_pow)
+def add_bandlimited_noise(X: np.ndarray, target_nmse: float, seed: int, fs: float = 160.0) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    N, C, T = X.shape
+    noise = rng.standard_normal((N, C, T), dtype=np.float64)
+    freqs = np.fft.rfftfreq(T, d=1.0 / fs)
+    mask = (freqs >= 1.0) & (freqs <= 40.0)
+    nf = np.fft.rfft(noise, axis=-1)
+    nf[..., ~mask] = 0.0
+    noise_bl = np.fft.irfft(nf, n=T, axis=-1)
+    x_pow = np.sum(X.astype(np.float64) ** 2, axis=(1, 2), keepdims=True)
+    n_pow = np.sum(noise_bl ** 2, axis=(1, 2), keepdims=True) + 1e-12
+    scale = np.sqrt((target_nmse * x_pow) / n_pow)
+    return (X.astype(np.float64) + scale * noise_bl).astype(np.float32)
 
 
-def trial_covariances(X: np.ndarray, shrink: float = 1e-2) -> np.ndarray:
-    n_trials, n_ch, n_samples = X.shape
-    Xc = X - X.mean(axis=-1, keepdims=True)
-    cov = np.einsum("nct,ndt->ncd", Xc, Xc) / max(n_samples - 1, 1)
-    trace = np.trace(cov, axis1=1, axis2=2)[:, None, None] / n_ch
-    eye = np.eye(n_ch, dtype=np.float64)[None, :, :]
-    return (1.0 - shrink) * cov + shrink * np.maximum(trace, 1e-8) * eye
+def log_cov_vectors(X: np.ndarray, eps: float = 1e-5) -> np.ndarray:
+    """Exact Cov-LDA regularized covariance: C_i = XX^T/T + eps*(tr/C)*I, then upper-tri logm."""
+    N, C, T = X.shape
+    iu = np.triu_indices(C)
+    w = np.where(iu[0] == iu[1], 1.0, np.sqrt(2.0))
+    vecs = np.empty((N, len(iu[0])), dtype=np.float32)
+    eye = np.eye(C, dtype=np.float64)
+    for i in range(N):
+        xi = X[i].astype(np.float64)
+        cov = (xi @ xi.T) / max(T, 1)
+        tr_c = float(np.trace(cov)) / C
+        cov = cov + (eps * max(tr_c, 1e-12)) * eye
+        eigvals, eigvecs = np.linalg.eigh(cov)
+        eigvals = np.clip(eigvals, 1e-12, None)
+        logc = (eigvecs * np.log(eigvals)) @ eigvecs.T
+        vecs[i] = (logc[iu] * w).astype(np.float32)
+    return vecs
 
 
-def matrix_log_spd(mats: np.ndarray, floor: float = 1e-6) -> np.ndarray:
-    eigvals, eigvecs = np.linalg.eigh(mats)
-    eigvals = np.clip(eigvals, floor, None)
-    return np.einsum("mci,mi,mdi->mcd", eigvecs, np.log(eigvals), eigvecs)
+def geometry_metrics(Z_tr: np.ndarray, y_tr: np.ndarray, Z_te: np.ndarray, y_te: np.ndarray) -> Dict[str, float]:
+    dists = pdist(Z_te, metric="euclidean")
+    n = len(y_te)
+    i_idx, j_idx = np.triu_indices(n, k=1)
+    same = y_te[i_idx] == y_te[j_idx]
+    intra = dists[same]
+    inter = dists[~same]
+    intra_mean = float(intra.mean())
+    inter_mean = float(inter.mean())
 
+    lda = LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto")
+    lda.fit(Z_tr, y_tr)
+    cov_lda_acc = float(accuracy_score(y_te, lda.predict(Z_te)) * 100.0)
 
-def log_euclidean_distances(
-    X: np.ndarray,
-    subjects: np.ndarray,
-    max_pairs_per_subject: int = 200,
-    max_inter_pairs: int = 4000,
-    rng: np.random.Generator | None = None,
-) -> Dict[str, float]:
-    if rng is None:
-        rng = np.random.default_rng(0)
-    logs = matrix_log_spd(trial_covariances(X))
-    uniq_subjs = np.unique(subjects)
-    subj_means, intra_dists = [], []
-    for s in uniq_subjs:
-        idx = np.where(subjects == s)[0]
-        Ls = logs[idx]
-        subj_means.append(Ls.mean(axis=0))
-        m = len(idx)
-        if m >= 2:
-            pairs = [(i, j) for i in range(m) for j in range(i + 1, m)]
-            if len(pairs) > max_pairs_per_subject:
-                sel = rng.choice(len(pairs), size=max_pairs_per_subject, replace=False)
-                pairs = [pairs[k] for k in sel]
-            for i, j in pairs:
-                intra_dists.append(float(np.linalg.norm(Ls[i] - Ls[j], ord="fro")))
-    subj_means_arr = np.stack(subj_means, axis=0)
-    n_subj = subj_means_arr.shape[0]
-    all_pairs = [(i, j) for i in range(n_subj) for j in range(i + 1, n_subj)]
-    if len(all_pairs) > max_inter_pairs:
-        sel = rng.choice(len(all_pairs), size=max_inter_pairs, replace=False)
-        all_pairs = [all_pairs[k] for k in sel]
-    inter_dists = [float(np.linalg.norm(subj_means_arr[i] - subj_means_arr[j], ord="fro")) for i, j in all_pairs]
-    intra_mean = float(np.mean(intra_dists)) if intra_dists else float("nan")
-    inter_mean = float(np.mean(inter_dists)) if inter_dists else float("nan")
     return {
-        "intra_mean": intra_mean,
-        "intra_std": float(np.std(intra_dists, ddof=1)) if len(intra_dists) > 1 else 0.0,
-        "inter_mean": inter_mean,
-        "inter_std": float(np.std(inter_dists, ddof=1)) if len(inter_dists) > 1 else 0.0,
-        "inter_intra_ratio": float(inter_mean / (intra_mean + 1e-12)) if intra_dists else float("nan"),
-        "n_subjects": int(n_subj),
+        "intra_mean": round(intra_mean, 4),
+        "inter_mean": round(inter_mean, 4),
+        "inter_intra_ratio": round(inter_mean / max(intra_mean, 1e-12), 4),
+        "n_intra_pairs": int(same.sum()),
+        "n_inter_pairs": int((~same).sum()),
+        "cov_lda_acc": round(cov_lda_acc, 2),
     }
 
 
-def write_json_atomic(path: Path, payload: dict) -> None:
-    tmp_path = path.with_suffix(".json.tmp")
-    tmp_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    os.replace(tmp_path, path)
+def apply_sanitizer(X: np.ndarray, ckpt_path: Path, expected_hash: str, device: torch.device) -> Tuple[np.ndarray, float]:
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    assert ckpt.get("test_idx_hash") == expected_hash, (
+        f"Hash mismatch for {ckpt_path.name}: {ckpt.get('test_idx_hash')} != {expected_hash}"
+    )
+    san = SignalSanitizer(X.shape[1]).to(device)
+    san.load_state_dict(ckpt["sanitizer"])
+    san.eval()
+    outs = []
+    with torch.no_grad():
+        for i in range(0, len(X), 128):
+            xb = torch.from_numpy(X[i : i + 128, None, :, :]).to(device)
+            outs.append(san(xb).squeeze(1).cpu().numpy())
+    return np.concatenate(outs, axis=0).astype(np.float32), float(ckpt["test_nmse_per_trial"])
 
 
-def plot_summary(records: List[dict], out_path: Path) -> None:
-    conditions = ["raw", "ea_only", "ea_noise_nmse4", "ea_noise_nmse16"]
-    labels = ["Raw", "EA Only", "EA + Noise\n(nMSE=4)", "EA + Noise\n(nMSE=16)"]
-    intra_m, intra_s, inter_m, inter_s = [], [], [], []
-    for c in conditions:
-        vi = [r["conditions"][c]["intra_mean"] for r in records if c in r["conditions"]]
-        vj = [r["conditions"][c]["inter_mean"] for r in records if c in r["conditions"]]
-        intra_m.append(float(np.mean(vi)) if vi else 0.0)
-        intra_s.append(float(np.std(vi, ddof=1)) if len(vi) > 1 else 0.0)
-        inter_m.append(float(np.mean(vj)) if vj else 0.0)
-        inter_s.append(float(np.std(vj, ddof=1)) if len(vj) > 1 else 0.0)
-    x = np.arange(len(conditions))
-    w = 0.36
-    fig, ax = plt.subplots(figsize=(8.2, 4.4), dpi=300)
-    ax.bar(x - w / 2, intra_m, yerr=intra_s, width=w, capsize=3, label="Intra-subject Log-Euclidean dist")
-    ax.bar(x + w / 2, inter_m, yerr=inter_s, width=w, capsize=3, label="Inter-subject Log-Euclidean dist")
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels)
-    ax.set_ylabel("Frobenius Log-Euclidean Distance")
-    ax.set_title("Covariance Geometry Across Conditions (Multi-Seed Mean ± SD)")
-    ax.grid(axis="y", alpha=0.3)
-    ax.legend()
+def summarize(rows: List[Dict[str, float]], deterministic: bool = False) -> Dict[str, float]:
+    out = {}
+    for k in ("intra_mean", "inter_mean", "inter_intra_ratio", "cov_lda_acc"):
+        vals = np.array([r[k] for r in rows], dtype=np.float64)
+        out[f"{k}_mean"] = round(float(vals.mean()), 4)
+        out[f"{k}_sd"] = 0.0 if deterministic or len(vals) < 2 else round(float(vals.std(ddof=1)), 4)
+    out["n_intra_pairs"] = rows[0]["n_intra_pairs"]
+    out["n_inter_pairs"] = rows[0]["n_inter_pairs"]
+    out["deterministic"] = deterministic
+    return out
+
+
+def plot_summary(summary: Dict[str, Dict], out_dir: Path) -> None:
+    labels = [
+        ("raw", "Raw\n(det.)"),
+        ("ea_only", "EA Only\n(det.)"),
+        ("ea_multiadv", "EA +\nMulti-Adv"),
+        ("matched_noise", "Matched\nNoise"),
+        ("noise_nmse4", "Noise\nnMSE=4"),
+        ("noise_nmse16", "Noise\nnMSE=16"),
+    ]
+    x = np.arange(len(labels))
+    ratios = [summary[k]["inter_intra_ratio_mean"] for k, _ in labels]
+    ratio_sd = [summary[k]["inter_intra_ratio_sd"] for k, _ in labels]
+    accs = [summary[k]["cov_lda_acc_mean"] for k, _ in labels]
+    acc_sd = [summary[k]["cov_lda_acc_sd"] for k, _ in labels]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.4), dpi=300)
+    colors = ["#4C72B0", "#55A868", "#C44E52", "#DD8452", "#8172B3", "#937860"]
+
+    ax1.bar(x, ratios, yerr=ratio_sd, capsize=4, color=colors, edgecolor="black", linewidth=0.8)
+    ax1.axhline(1.0, color="gray", linestyle="--", linewidth=1.0)
+    ax1.set_xticks(x); ax1.set_xticklabels([lbl for _, lbl in labels], fontsize=9)
+    ax1.set_ylabel("Inter / Intra Log-Euclidean Distance Ratio", fontsize=10)
+    ax1.set_title("(a) Test-Split Covariance Separation", fontsize=11, fontweight="bold")
+    ax1.grid(axis="y", alpha=0.3)
+
+    ax2.bar(x, accs, yerr=acc_sd, capsize=4, color=colors, edgecolor="black", linewidth=0.8)
+    ax2.set_xticks(x); ax2.set_xticklabels([lbl for _, lbl in labels], fontsize=9)
+    ax2.set_ylabel("Cov-LDA Test Accuracy (%)", fontsize=10)
+    ax2.set_ylim(0, 108)
+    ax2.set_title("(b) Scale-Invariant Cov-LDA Identification", fontsize=11, fontweight="bold")
+    ax2.grid(axis="y", alpha=0.3)
+
     fig.tight_layout()
-    fig.savefig(out_path, dpi=300)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_dir / "fig5_cov_geometry.png", dpi=300)
+    fig.savefig(out_dir / "fig5_cov_geometry.pdf")
     plt.close(fig)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Step 2: Log-Euclidean covariance geometry audit.")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 123, 456])
-    parser.add_argument("--fs", type=float, default=160.0)
-    parser.add_argument("--f-low", type=float, default=1.0)
-    parser.add_argument("--f-high", type=float, default=40.0)
-    parser.add_argument("--max-subjects", type=int, default=0)
-    parser.add_argument("--data-cache", type=str, default="")
-    parser.add_argument("--ckpt-dir", type=str, default="")
-    parser.add_argument("--results-dir", type=str, default="")
-    parser.add_argument("--figures-dir", type=str, default="")
-    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--split-seed", type=int, default=42)
+    parser.add_argument("--notebook", type=str, default="notebooks/privacy_preserving_bci_experiments.ipynb")
+    parser.add_argument("--data-cache", type=str, default=os.environ.get("EEG_DATA_CACHE", "/content/drive/MyDrive/eegmmidb_mi.npz"))
+    parser.add_argument("--ckpt-dir", type=str, default=os.environ.get("PRETRAINED_CKPT_DIR", "/content/drive/MyDrive/eeg_privacy_workspace/shared_data/pretrained_sanitizers"))
+    parser.add_argument("--out-json", type=str, default="results/cov_geometry_trial_test.json")
+    parser.add_argument("--fig-dir", type=str, default="figures")
     args = parser.parse_args()
 
-    data_cache, ckpt_dir, results_dir, figures_dir = resolve_paths(args)
-    npz_path = find_npz_dataset(data_cache)
-    X, subjects = load_dataset(npz_path)
-    if args.max_subjects > 0:
-        keep = np.unique(subjects)[: args.max_subjects]
-        mask = np.isin(subjects, keep)
-        X, subjects = X[mask], subjects[mask]
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    load_sanitizer_class(Path(args.notebook))
+    X_raw, _, y_id = load_cohort_106(Path(args.data_cache))
+    tr_idx, _, te_idx, test_hash = make_paper_trial_split(y_id, split_seed=args.split_seed)
+    print(f"[CHECK] N={len(X_raw)} (106 subj) | test={len(te_idx)} | test_hash={test_hash}")
 
-    ckpt_files = sorted(list(ckpt_dir.glob("*.pt")) + list(ckpt_dir.glob("*.pth"))) if ckpt_dir.exists() else []
-    X_ea = apply_ea(X, subjects)
-    all_records: List[dict] = []
+    ea_mats = compute_ea_matrices(X_raw, y_id, tr_idx, eps=1e-5)
+    X_ea = apply_ea_matrices(X_raw, y_id, ea_mats)
 
+    y_tr, y_te = y_id[tr_idx], y_id[te_idx]
+    results = {"meta": {"n_trials": int(len(X_raw)), "n_train": int(len(tr_idx)), "n_test": int(len(te_idx)), "test_idx_hash": test_hash, "seeds": args.seeds}, "per_seed": {}, "summary": {}}
+
+    # 1. Deterministic baselines
+    Z_raw_tr, Z_raw_te = log_cov_vectors(X_raw[tr_idx]), log_cov_vectors(X_raw[te_idx])
+    raw_m = geometry_metrics(Z_raw_tr, y_tr, Z_raw_te, y_te)
+    results["summary"]["raw"] = summarize([raw_m], deterministic=True)
+    print(f"[RAW] ratio={raw_m['inter_intra_ratio']} | Cov-LDA={raw_m['cov_lda_acc']}%")
+
+    Z_ea_tr, Z_ea_te = log_cov_vectors(X_ea[tr_idx]), log_cov_vectors(X_ea[te_idx])
+    ea_m = geometry_metrics(Z_ea_tr, y_tr, Z_ea_te, y_te)
+    results["summary"]["ea_only"] = summarize([ea_m], deterministic=True)
+    print(f"[EA ] ratio={ea_m['inter_intra_ratio']} | Cov-LDA={ea_m['cov_lda_acc']}%")
+
+    # 2. Multi-seed conditions
+    san_rows, matched_rows, n4_rows, n16_rows = [], [], [], []
+    ckpt_dir = Path(args.ckpt_dir)
     for seed in args.seeds:
-        out_json = results_dir / f"cov_geometry_seed{seed}.json"
-        if out_json.exists() and not args.force:
-            print(f"[SKIP] Seed {seed}: {out_json} already exists.")
-            all_records.append(json.loads(out_json.read_text(encoding="utf-8")))
-            continue
-        t0 = time.time()
-        rng = np.random.default_rng(seed)
-        conds: Dict[str, dict] = {
-            "raw": log_euclidean_distances(X, subjects, rng=rng),
-            "ea_only": log_euclidean_distances(X_ea, subjects, rng=rng),
-        }
-        for nmse_target in (4.0, 16.0):
-            noise = band_limited_noise_matched(X_ea, nmse_target, args.fs, args.f_low, args.f_high, rng)
-            conds[f"ea_noise_nmse{int(nmse_target)}"] = log_euclidean_distances(X_ea + noise, subjects, rng=rng)
-        payload = {
-            "seed": int(seed),
-            "dataset_file": str(npz_path),
-            "pretrained_checkpoints_found": [p.name for p in ckpt_files],
-            "elapsed_sec": round(time.time() - t0, 2),
-            "conditions": conds,
-        }
-        write_json_atomic(out_json, payload)
-        all_records.append(payload)
-        print(f"[OK] Seed {seed} ({payload['elapsed_sec']}s) | ratio ea={conds['ea_only']['inter_intra_ratio']:.3f}")
+        ckpt_path = ckpt_dir / f"sanitizer_trial_ea_multiadv_lam2_seed{seed}.pt"
+        X_san_tr, nmse_s = apply_sanitizer(X_ea[tr_idx], ckpt_path, test_hash, device)
+        X_san_te, _ = apply_sanitizer(X_ea[te_idx], ckpt_path, test_hash, device)
+        m_san = geometry_metrics(log_cov_vectors(X_san_tr), y_tr, log_cov_vectors(X_san_te), y_te)
+        m_san["test_nmse"] = nmse_s
+        san_rows.append(m_san)
+        print(f"[SAN seed={seed}] nMSE={nmse_s:.4f} | ratio={m_san['inter_intra_ratio']} | Cov-LDA={m_san['cov_lda_acc']}%")
 
-    fig_path = figures_dir / "fig5_cov_geometry.png"
-    plot_summary(all_records, fig_path)
-    print(f"[OK] Saved figure -> {fig_path}")
+        # Matched noise (independent draws for train and test)
+        Xn_tr = add_bandlimited_noise(X_ea[tr_idx], nmse_s, seed=seed * 10 + 1)
+        Xn_te = add_bandlimited_noise(X_ea[te_idx], nmse_s, seed=seed * 10 + 2)
+        m_mat = geometry_metrics(log_cov_vectors(Xn_tr), y_tr, log_cov_vectors(Xn_te), y_te)
+        m_mat["target_nmse"] = nmse_s
+        matched_rows.append(m_mat)
+        print(f"[MAT seed={seed}] nMSE={nmse_s:.4f} | ratio={m_mat['inter_intra_ratio']} | Cov-LDA={m_mat['cov_lda_acc']}%")
+
+        # Fixed nMSE = 4 and 16
+        for target, bucket, tag in [(4.0, n4_rows, "N4 "), (16.0, n16_rows, "N16")]:
+            Xf_tr = add_bandlimited_noise(X_ea[tr_idx], target, seed=seed * 100 + int(target) * 2 + 1)
+            Xf_te = add_bandlimited_noise(X_ea[te_idx], target, seed=seed * 100 + int(target) * 2 + 2)
+            mf = geometry_metrics(log_cov_vectors(Xf_tr), y_tr, log_cov_vectors(Xf_te), y_te)
+            bucket.append(mf)
+            print(f"[{tag} seed={seed}] ratio={mf['inter_intra_ratio']} | Cov-LDA={mf['cov_lda_acc']}%")
+
+        results["per_seed"][str(seed)] = {"ea_multiadv": m_san, "matched_noise": m_mat}
+
+    results["summary"]["ea_multiadv"] = summarize(san_rows)
+    results["summary"]["matched_noise"] = summarize(matched_rows)
+    results["summary"]["noise_nmse4"] = summarize(n4_rows)
+    results["summary"]["noise_nmse16"] = summarize(n16_rows)
+
+    out_json = Path(args.out_json)
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(results, indent=2), encoding="utf-8")
+    plot_summary(results["summary"], Path(args.fig_dir))
+    print(f"[OK] Saved {out_json} and figures/fig5_cov_geometry.(png|pdf)")
 
 
 if __name__ == "__main__":
