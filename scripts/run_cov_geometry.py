@@ -68,6 +68,18 @@ def load_dataset(npz_path: Path) -> Tuple[np.ndarray, np.ndarray]:
         raise KeyError(f"No per-trial subject array of length {n_trials} found. Shapes: {shapes}")
 
     subjects = np.asarray(data[s_key]).reshape(-1)
+    if "subjects" in data and np.asarray(data["subjects"]).ndim == 1:
+        uniq_map = np.asarray(data["subjects"]).reshape(-1)
+        if subjects.min() == 0 and subjects.max() < len(uniq_map) and uniq_map.min() == 1:
+            subjects = uniq_map[subjects]
+
+    excluded = np.array([88, 92, 100], dtype=subjects.dtype)
+    keep_mask = ~np.isin(subjects, excluded)
+    X, subjects = X[keep_mask], subjects[keep_mask]
+
+    n_subj = len(np.unique(subjects))
+    assert n_subj == 106, f"Expected 106 subjects after excluding {{88,92,100}}, got {n_subj}"
+    assert X.shape[0] == 4748, f"Expected 4748 trials after excluding {{88,92,100}}, got {X.shape[0]}"
     return X, subjects
 
 
