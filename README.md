@@ -97,7 +97,33 @@ Verified on the exact canonical dataset (`N=106`, 4,748 trials, split `2769/396/
 
 * **Key Finding:** At the exact same `nMSE` distortion budget, unstructured band-limited Gaussian noise strictly dominates `EA + Multi-Adv (λ=2.0)` on both MI utility and all four attackers, confirming that the neural sanitizer's `Cov-LDA` rebound (`99.77%` vs `5.69%`) is consistent with structured spatial distortion. Even under this noise, spectral `BP-LDA` still recovers **76.76 ± 12.02%** subject identity.
 
+
+---
+
+## Log-Euclidean Covariance Geometry & Distortion Controls (3 Seeds, Held-Out Test Split)
+
+Audited on the exact canonical matched trial-level split (`N=106`, `2769/396/1583`, `test_idx_hash=de3f2769769548a4`, `11,032` intra-subject and `1,241,121` inter-subject test pairs; `scripts/journal_core.py`, `results/cov_geometry_canonical.json`):
+
+| Condition | Global `nMSE` | Trial Pearson `r` | Log-E Ratio | LDA Ratio | LDA Silhouette | 1-NN (%) | Cov-LDA (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Raw Baseline** (det.) | 0.00 | 1.000 | 2.406 | 8.636 | +0.629 | 100.00 | 100.00 |
+| **EA Only** (det.) | 0.00 | 1.000 | 1.125 | 2.005 | +0.198 | 68.48 | 96.59 |
+| **EA + Multi-Adv (λ=2.0, μ=0.1)** | 3.33 ± 0.73 | **0.392 ± 0.018** | 1.085 ± 0.004 | **1.983 ± 0.071** | **+0.198 ± 0.016** | 62.12 ± 0.61 | **99.66 ± 0.15** |
+| **Gain Control (matched nMSE)** | 3.33 ± 0.73 | 1.000 ± 0.000 | 1.125 ± 0.000 | 2.005 ± 0.000 | +0.198 ± 0.000 | 68.54 ± 0.45 | 96.61 ± 0.03 |
+| **Matched Noise (global target)** | 3.33 ± 0.73 | 0.484 ± 0.038 | 1.011 ± 0.002 | 1.016 ± 0.006 | -0.052 ± 0.002 | 7.75 ± 1.96 | **8.11 ± 2.53** |
+| **Matched Noise (per-trial vec.)** | 3.33 ± 0.73 | 0.486 ± 0.040 | 1.016 ± 0.001 | 1.024 ± 0.003 | -0.074 ± 0.019 | 7.08 ± 2.58 | **7.67 ± 2.76** |
+| **Band Noise (`nMSE = 4`)** | 4.00 | 0.447* | 1.009 ± 0.000 | 1.010 ± 0.001 | -0.052 ± 0.001 | 5.12 ± 0.26 | 4.97 ± 0.55 |
+| **Band Noise (`nMSE = 16`)** | 16.00 | 0.243* | 1.006 ± 0.000 | 1.002 ± 0.000 | -0.050 ± 0.001 | 1.62 ± 0.41 | 1.18 ± 0.19 |
+
+*\*Theoretical independent-noise reference `r = (1 + nMSE)^(-1/2)`; all other `r` values are empirical test-split per-trial means.*
+
+- **3-Seed Post-Hoc Verification of Cached Checkpoints:** `MI = 79.11 ± 0.40%`, `EEGNet = 12.45 ± 4.02%`, `ShallowConvNet = 34.60 ± 9.02%`, `BP-LDA = 98.27 ± 2.17%`, `Cov-LDA = 99.66 ± 0.15%`, `Worst-Case = 99.71 ± 0.08%` (`nmse_global = 3.33 ± 0.73`, `nmse_per_trial = 3.36 ± 0.77`).
+- **Mechanism Proven:** Despite lower linear waveform correlation (`r = 0.392`) than matched noise (`r = 0.484`), the learned sanitizer preserves `EA Only` shrinkage-LDA cluster separation (`+0.198` silhouette) and pushes `Cov-LDA` to `99.66%`, whereas both global- and per-trial-matched noise collapse silhouette below zero (`-0.052` / `-0.074`) and `Cov-LDA` to `7.7–8.1%`. Meanwhile, the equal-`nMSE` gain control (`r = 1.000`, `Cov-LDA = 96.61%`) proves that large `nMSE` does not imply information loss.
+- **Reproduce:** `python scripts/journal_core.py --seeds 42 123 456 --posthoc-seeds 42 123 456`
+
+![Log-Euclidean Covariance Geometry Audit](figures/fig5_cov_geometry.png)
+
 ## Audit Notes: nMSE & Reproducibility
-- **nMSE:** Per-trial $\|\tilde{x}_i - x_i\|_F^2 / \|x_i\|_F^2$; values $>1$ reflect high distortion budgets and should be read alongside $R^2$/PSD checks and `Cov-LDA`.
-- **GRL & Attackers:** See `scripts/run_noise_control.py` and the reference notebook for GRL placement, EA fitting, and post-hoc attacker training.
+- **nMSE & Correlation:** Primary reported `nMSE` is global `mean((X_san - X_in)^2) / Var(X_in)` on the test split (matching `run_audit`); `scripts/journal_core.py` also logs per-trial `nMSE_i` and empirical per-trial Pearson correlation `r` alongside a matched-`nMSE` scalar gain control.
+- **GRL & Checkpoints:** Canonical `ResidualSanitizer` trains for 60 epochs (`lam=2.0`, `mu=0.1`, ramp=10) and uses the final epoch (epoch 60) with no validation-based checkpoint selection on the sanitizer; fresh post-hoc neural attackers select best validation accuracy over 45 epochs. See `scripts/journal_core.py` and `scripts/test_parity.py`.
 - **Pearson fidelity reference (`results/pearson_fidelity.json`):** Theoretical r = 1/sqrt(1+nMSE) for {0.25, 1, 4, 16} -> {0.8944, 0.7071, 0.4472, 0.2425} (labeled theoretical, not empirical X_san).

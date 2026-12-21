@@ -10,8 +10,8 @@
 - Persistent Drive output: `/content/drive/MyDrive/eeg_privacy_workspace (1)/journal_ext/`.
 
 ## Strict Execution Queue
-- [ ] **Step 0 (Gate):** Local `scripts/test_parity.py` + Colab gate on `runlevel_cache.npz` (`Raw BP-LDA ≈ 99.56%`, `EA Cov-LDA ≈ 96.59%`, seed 42 full post-hoc audit check).
-- [ ] **Step 1 (Track 1 - Cov Geometry):** Canonical 3-seed `ResidualSanitizer` checkpoints on Drive + Log-Euclidean intra/inter distances & `Cov-LDA` on `test` -> `cov_geometry_canonical.json` & `fig5_cov_geometry.(png|pdf)`.
+- [x] **Step 0 (Gate):** Local `scripts/test_parity.py` + Colab gate on `runlevel_cache.npz` (`Raw BP-LDA ≈ 99.56%`, `EA Cov-LDA ≈ 96.59%`, seed 42 full post-hoc audit check).
+- [x] **Step 1 (Track 1 - Cov Geometry):** Canonical 3-seed `ResidualSanitizer` checkpoints on Drive + Log-Euclidean intra/inter distances & `Cov-LDA` on `test` -> `cov_geometry_canonical.json` & `fig5_cov_geometry.(png|pdf)`.
 - [ ] **Step 2 (Track 2 - Adaptive/Denoising Attackers):** Denoising/filtering attackers on matched noise + sanitizer + EA (3 seeds).
 - [ ] **Step 3 (Track 3 - Loss Ablation):** Sweep `lambda` and `mu` using the same `ResidualSanitizer` trainer and audit pipeline.
 - [x] **Step 4a (Track 4 - Auditing Checklist):** Inserted `\subsection{Recommended Auditing Checklist}` (`2820e3a`).
