@@ -58,7 +58,7 @@ def load_dataset(npz_path: Path) -> Tuple[np.ndarray, np.ndarray]:
         raise ValueError(f"Expected 3D X, got {X.shape}")
 
     n_trials = X.shape[0]
-    subj_candidates = ["s", "subj", "y_subj", "subject_ids", "subj_ids", "groups", "subjects"]
+    subj_candidates = ["y_id", "s", "subj", "y_subj", "subject_ids", "subj_ids", "groups", "subjects"]
     s_key = next(
         (k for k in subj_candidates if k in data and np.asarray(data[k]).reshape(-1).shape[0] == n_trials),
         None,
