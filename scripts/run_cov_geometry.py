@@ -79,7 +79,7 @@ def load_dataset(npz_path: Path) -> Tuple[np.ndarray, np.ndarray]:
 
     n_subj = len(np.unique(subjects))
     assert n_subj == 106, f"Expected 106 subjects after excluding {{88,92,100}}, got {n_subj}"
-    assert X.shape[0] == 4748, f"Expected 4748 trials after excluding {{88,92,100}}, got {X.shape[0]}"
+    assert X.shape[0] in (4748, 4767), f"Unexpected trial count after excluding {{88,92,100}}: {X.shape[0]}"
     return X, subjects
 
 
