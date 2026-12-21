@@ -190,11 +190,7 @@ reported as mean $\pm$ SD across training seeds ($\mathrm{ddof}=1$). Because $\m
 	\begin{equation}
 		W_j = \max_{k \in \{1,2,3,4\}} A_{j,k}, \qquad \bar{W} = \frac{1}{3} \sum_{j=1}^{3} W_j.
 	\end{equation}
-	To quantify the additional waveform distortion introduced by the residual sanitizer relative to its direct input ($X_{\text{in}} = X_{\text{EA}}$ for EA + Multi-Adv), we compute the normalized mean squared error on the test split:
-	\begin{equation}
-		\text{nMSE} = \frac{\mathbb{E}\big[(X_{\text{san}} - X_{\text{in}})^2\big]}{\operatorname{Var}(X_{\text{in}})},
-	\end{equation}
-	which is identically zero for Raw Baseline and EA Only (since no residual perturbation is added beyond the input transform).
+	To quantify the additional waveform distortion introduced by the residual sanitizer relative to its direct input ($X_{\text{in}} = X_{\text{EA}}$ for EA + Multi-Adv), we evaluate the same per-trial $\mathrm{nMSE}_i = \|\tilde{x}_i - x_i\|_F^2 / \|x_i\|_F^2$ defined in Section~\ref{sec:noise} (averaged over test trials, and reported as mean $\pm$ SD across training seeds; for zero-mean band-passed EEG this coincides with $\mathbb{E}[(\tilde{x}-x)^2]/\operatorname{Var}(x)$). This metric is identically zero for Raw Baseline and EA Only (since no residual perturbation is added beyond the input transform).
 	
 	% ==========================================================================
 \paragraph{Trial-Level Protocol Validity and Leakage Controls.}
