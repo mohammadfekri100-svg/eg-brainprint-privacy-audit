@@ -51,13 +51,23 @@ def find_npz_dataset(data_cache: Path) -> Path:
 def load_dataset(npz_path: Path) -> Tuple[np.ndarray, np.ndarray]:
     data = np.load(npz_path, allow_pickle=True)
     x_key = next((k for k in ["X", "x", "signals", "epochs", "data"] if k in data), None)
-    s_key = next((k for k in ["subjects", "subject_ids", "subj", "y_subj", "groups"] if k in data), None)
-    if x_key is None or s_key is None:
-        raise KeyError(f"Could not infer X/subjects keys in {npz_path}. Keys: {list(data.keys())}")
+    if x_key is None:
+        raise KeyError(f"Could not infer X key in {npz_path}. Keys: {list(data.keys())}")
     X = np.asarray(data[x_key], dtype=np.float64)
+    if X.ndim != 3:
+        raise ValueError(f"Expected 3D X, got {X.shape}")
+
+    n_trials = X.shape[0]
+    subj_candidates = ["s", "subj", "y_subj", "subject_ids", "subj_ids", "groups", "subjects"]
+    s_key = next(
+        (k for k in subj_candidates if k in data and np.asarray(data[k]).reshape(-1).shape[0] == n_trials),
+        None,
+    )
+    if s_key is None:
+        shapes = {k: np.asarray(data[k]).shape for k in data.keys()}
+        raise KeyError(f"No per-trial subject array of length {n_trials} found. Shapes: {shapes}")
+
     subjects = np.asarray(data[s_key]).reshape(-1)
-    if X.ndim != 3 or len(subjects) != X.shape[0]:
-        raise ValueError(f"Invalid shapes: X={X.shape}, subjects={subjects.shape}")
     return X, subjects
 
 
