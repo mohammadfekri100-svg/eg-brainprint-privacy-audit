@@ -16,6 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
 from scipy.spatial.distance import pdist
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.metrics import accuracy_score
@@ -39,7 +41,9 @@ def load_sanitizer_class(nb_path: Path) -> None:
             seg = ast.get_source_segment(target_src, node)
             if seg:
                 snippets.append(seg)
-    exec("\n\n".join(snippets), globals())
+    ns = {"nn": nn, "F": F, "torch": torch}
+    exec("\n\n".join(snippets), ns)
+    globals()["SignalSanitizer"] = ns["SignalSanitizer"]
 
 
 def load_cohort_106(npz_path: Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
