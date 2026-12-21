@@ -27,20 +27,29 @@ def set_seed(seed: int) -> None:
 
 
 def load_notebook_models(nb_path: Path) -> None:
+    import ast
     nb = json.load(open(nb_path, encoding="utf-8"))
+    required = ("def grad_reverse", "class SignalSanitizer", "class EEGNet", "class ShallowConvNet")
     target_src = None
     for cell in nb["cells"]:
-        src = "".join(cell.get("source", []))
-        if "class GRLFn" in src and "class SignalSanitizer" in src:
-            target_src = src
+        csrc = "".join(cell.get("source", []))
+        if all(r in csrc for r in required):
+            target_src = csrc
             break
     if target_src is None:
-        raise RuntimeError(f"Could not find GRLFn / SignalSanitizer in {nb_path}")
-    lines = target_src.splitlines()
-    a = next(i for i, l in enumerate(lines) if l.startswith("class GRLFn"))
-    b = next((i for i, l in enumerate(lines) if l.startswith("def train_multi_adv")), len(lines))
+        raise RuntimeError(f"Could not find model definitions in {nb_path}")
+
+    tree = ast.parse(target_src)
+    keep_names = {"grad_reverse", "SignalSanitizer", "EEGNet", "ShallowConvNet"}
+    snippets = []
+    for node in tree.body:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+            if node.name in keep_names or "grl" in node.name.lower() or "gradrev" in node.name.lower():
+                seg = ast.get_source_segment(target_src, node)
+                if seg:
+                    snippets.append(seg)
     globals().setdefault("math", __import__("math"))
-    exec("\n".join(lines[a:b]), globals())
+    exec("\n\n".join(snippets), globals())
 
 
 def load_cohort_106(npz_path: Path):
