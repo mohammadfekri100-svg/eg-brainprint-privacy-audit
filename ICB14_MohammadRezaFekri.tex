@@ -71,7 +71,7 @@
 	
 	% 6. Abstract
 	\noindent\textbf{Abstract}\\[0.3em]
-	\textbf{Background:} Electroencephalography (EEG) signals in Motor Imagery (MI) Brain-Computer Interfaces (BCIs) contain subject-specific biometric signatures (\emph{brainprints}) enabling unintended re-identification. Because privacy evaluations can rely on a single neural adversary, protection may be overestimated. \textbf{Materials and Methods:} We audited per-subject Euclidean Alignment (EA) and a residual sanitizer trained with multi-adversarial Gradient Reversal Layers (GRL; EEGNet and ShallowConvNet adversaries) on PhysioNet EEGMMIDB (106 subjects, identical preprocessing) under two within-session protocols: a random trial-level split and a run-level split (train: runs 4 and 8; test: run 12), each with three training seeds. Fresh post-hoc attackers were trained from scratch: EEGNet, ShallowConvNet, log-band-power LDA (BP-LDA), and log-Euclidean covariance LDA (Cov-LDA); MI utility and signal fidelity were also measured. \textbf{Results:} On raw EEG, worst-case identification (the maximum over the four attackers) was 100.00\% under both protocols (chance: 0.94\%). EA with multi-adversarial GRL ($\lambda=2.0$) reduced the neural attackers it was trained against (run level: EEGNet 12.95$\pm$6.20\%, ShallowConvNet 28.72$\pm$4.03\%), yet Cov-LDA still reached 98.67$\pm$0.26\% (trial level: 99.77$\pm$0.13\%). EA alone only modestly reduced Cov-LDA (96.59\% trial level; 98.42\% run level). MI accuracy decreased by 2.8 points at trial level (78.84$\pm$0.83\%) and 1.6 points at run level (79.32$\pm$0.58\%), despite substantial waveform distortion (nMSE 4.04$\pm$1.07 and 4.72$\pm$1.21). \textbf{Conclusion:} None of the audited defenses reduced worst-case identification below 98\% under either protocol; defenses trained against neural adversaries did not transfer to covariance-based attackers. Cross-architecture auditing is therefore warranted, and cross-session generalization remains untested.
+	\textbf{Background:} Electroencephalography (EEG) signals in Motor Imagery (MI) Brain-Computer Interfaces (BCIs) contain subject-specific biometric signatures (\emph{brainprints}) enabling unintended re-identification. Because privacy evaluations can rely on a single neural adversary, protection may be overestimated. \textbf{Materials and Methods:} We audited per-subject Euclidean Alignment (EA) and a residual sanitizer trained with multi-adversarial Gradient Reversal Layers (GRL; EEGNet and ShallowConvNet adversaries) on PhysioNet EEGMMIDB~\cite{schalk2004bci2000} (106 subjects, identical preprocessing) under two within-session protocols: a random trial-level split and a run-level split (train: runs 4 and 8; test: run 12), each with three training seeds. Fresh post-hoc attackers were trained from scratch: EEGNet, ShallowConvNet, log-band-power LDA (BP-LDA), and log-Euclidean covariance LDA (Cov-LDA); MI utility and signal fidelity were also measured. \textbf{Results:} On raw EEG, worst-case identification (the maximum over the four attackers) was 100.00\% under both protocols (chance: 0.94\%). EA with multi-adversarial GRL ($\lambda=2.0$) reduced the neural attackers it was trained against (run level: EEGNet 12.95$\pm$6.20\%, ShallowConvNet 28.72$\pm$4.03\%), yet Cov-LDA still reached 98.67$\pm$0.26\% (trial level: 99.77$\pm$0.13\%). EA alone only modestly reduced Cov-LDA (96.59\% trial level; 98.42\% run level). MI accuracy decreased by 2.8 points at trial level (78.84$\pm$0.83\%) and 1.6 points at run level (79.32$\pm$0.58\%), despite substantial waveform distortion (nMSE 4.04$\pm$1.07 and 4.72$\pm$1.21). \textbf{Conclusion:} None of the audited defenses reduced worst-case identification below 98\% under either protocol; defenses trained against neural adversaries did not transfer to covariance-based attackers. Cross-architecture auditing is therefore warranted, and cross-session generalization remains untested.
 	
 	\vspace{0.6em}
 	\noindent\textbf{Keywords:} Brain-Computer Interface, Electroencephalography, Neural Privacy, Adversarial Training, Euclidean Alignment, Brainprint
@@ -166,7 +166,7 @@ We compute per-trial normalized mean squared error as
 \[
 \mathrm{nMSE}_i = \frac{\|\tilde{x}_i - x_i\|_F^2}{\|x_i\|_F^2},
 \]
-reported as mean $\pm$ SD across test trials and seeds ($\mathrm{ddof}=1$). Because $\mathrm{nMSE}$ is scale-sensitive and does not measure mutual information loss (e.g., scalar gain $3\times$ yields $\mathrm{nMSE}=4$ without discarding information), we pair it with complementary distortion checks: linear correlation / $R^2$ against EA-aligned signals, spectral/PSD deviation, and the covariance-rebound diagnostic ($\mathrm{Cov\text{-}LDA}$).
+reported as mean $\pm$ SD across training seeds ($\mathrm{ddof}=1$). Because $\mathrm{nMSE}$ is scale-sensitive and does not measure mutual information loss (e.g., scalar gain $3\times$ yields $\mathrm{nMSE}=4$ without discarding information), we pair it with complementary distortion checks: linear correlation / $R^2$ against EA-aligned signals, spectral/PSD deviation, and the covariance-rebound diagnostic ($\mathrm{Cov\text{-}LDA}$).
 
 	\section{Experimental Design}
 	% ==========================================================================
@@ -234,6 +234,7 @@ The primary audit evaluates within-session trial-level splits ($2769/396/1583$, 
 		Raw Baseline & $81.68\pm0.35$ & $70.29\pm4.74$ & $91.96\pm1.33$ & $99.56\pm0.00$ & $100.00\pm0.00$ & $\mathbf{100.00\pm0.00}$ \\
 		EA Only & $79.77\pm0.29$ & $33.15\pm8.67$ & $75.83\pm12.95$ & $100.00\pm0.00$ & $96.59\pm0.00$ & $\mathbf{100.00\pm0.00}$ \\
 		EA + Multi-Adv ($\lambda=2.0$) & $78.84\pm0.83$ & $13.96\pm4.35$ & $40.35\pm7.17$ & $97.64\pm1.83$ & $99.77\pm0.13$ & $\mathbf{99.79\pm0.10}$ \\
+			\midrule
 		EA + Matched Noise & $79.41\pm0.70$ & $3.35\pm1.16$ & $3.20\pm1.17$ & $76.76\pm12.02$ & $5.69\pm3.95$ & $\mathbf{76.76\pm12.02}$ \\
 		\bottomrule
 	\end{tabular*}
@@ -278,7 +279,7 @@ The primary audit evaluates within-session trial-level splits ($2769/396/1583$, 
 	% ==========================================================================
 	\begin{figure}[htbp]
 		\centering
-		\includegraphics[width=0.92\linewidth]{figures/fig4_noise_sweep.png}
+		\includegraphics[width=0.92\linewidth]{fig4_noise_sweep.png}
 		\caption{Privacy--utility and attacker-evasion trajectories across a band-limited noise sweep ($\mathrm{nMSE} \in \{0.25, 1, 4, 16\}$). Neural attackers drop early, whereas Cov-LDA falls between 1 and 4 and BP-LDA persists until 16.}
 		\label{fig:noise_sweep}
 	\end{figure}
@@ -298,6 +299,8 @@ The primary audit evaluates within-session trial-level splits ($2769/396/1583$, 
 			\bottomrule
 		\end{tabular}
 	\end{table}
+ The full band-matched noise sweep across distortion budgets is summarized in Table~\ref{tab:nmse_sweep} and illustrated in Fig.~\ref{fig:noise_sweep}.
+
  To complement the scale-sensitive $\mathrm{nMSE}$ sweep, \texttt{results/pearson\_fidelity.json} records the theoretical Pearson correlation references $r = (1+\mathrm{nMSE})^{-1/2}$ ($0.8944$, $0.7071$, $0.4472$, and $0.2425$ for $\mathrm{nMSE} \in \{0.25, 1, 4, 16\}$).
 
 
