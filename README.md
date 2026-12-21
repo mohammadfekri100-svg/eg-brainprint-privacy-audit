@@ -127,3 +127,21 @@ Audited on the exact canonical matched trial-level split (`N=106`, `2769/396/158
 - **nMSE & Correlation:** Primary reported `nMSE` is global `mean((X_san - X_in)^2) / Var(X_in)` on the test split (matching `run_audit`); `scripts/journal_core.py` also logs per-trial `nMSE_i` and empirical per-trial Pearson correlation `r` alongside a matched-`nMSE` scalar gain control.
 - **GRL & Checkpoints:** Canonical `ResidualSanitizer` trains for 60 epochs (`lam=2.0`, `mu=0.1`, ramp=10) and uses the final epoch (epoch 60) with no validation-based checkpoint selection on the sanitizer; fresh post-hoc neural attackers select best validation accuracy over 45 epochs. See `scripts/journal_core.py` and `scripts/test_parity.py`.
 - **Pearson fidelity reference (`results/pearson_fidelity.json`):** Theoretical r = 1/sqrt(1+nMSE) for {0.25, 1, 4, 16} -> {0.8944, 0.7071, 0.4472, 0.2425} (labeled theoretical, not empirical X_san).
+
+### Step 3: Loss Ablation Study ($\lambda$-sweep and $\mu$-sweep, 3 Seeds)
+
+27 runs across 9 $(\lambda, \mu)$ pairs on the canonical 106-subject split (`hash=de3f2769769548a4`), aggregated in `results/loss_ablation_summary.json` and plotted in `figures/fig7_loss_ablation.pdf`.
+
+| $(\lambda, \mu)$ | MI (%) | EEGNet (%) | Shallow (%) | BP-LDA (%) | Cov-LDA (%) | nMSE | $r$ | $\mathrm{LDA}_r$ | Sil. | 1-NN (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `(0.0, 0.1)` | 79.30 | 30.78 | 69.65 | 99.98 | 97.75 | 0.075 | 0.964 | 1.965 | 0.217 | 65.95 |
+| `(0.5, 0.1)` | 77.57 | 17.31 | 38.91 | 99.81 | 99.94 | 1.298 | 0.545 | 2.049 | 0.243 | 63.59 |
+| `(1.0, 0.1)` | 79.41 | 15.18 | 37.80 | 99.64 | 99.79 | 2.036 | 0.458 | 2.007 | 0.215 | 62.16 |
+| `(5.0, 0.1)` | 78.65 | 12.15 | 30.11 | 86.06 | 99.33 | 11.476 | 0.222 | 1.802 | 0.142 | 58.94 |
+| `(10.0, 0.1)` | 78.33 | 11.14 | 26.51 | 77.26 | 99.20 | 25.288 | 0.159 | 1.823 | 0.128 | 56.06 |
+| `(2.0, 0.0)` | 78.67 | 6.97 | 5.50 | 94.08 | 98.29 | 9372.529 | -0.002 | 1.831 | 0.105 | 48.54 |
+| `(2.0, 0.01)` | 78.48 | 13.62 | 24.62 | 81.39 | 99.35 | 32.632 | 0.130 | 1.906 | 0.146 | 59.51 |
+| `(2.0, 1.0)` | 79.39 | 19.83 | 52.85 | 99.81 | 99.62 | 0.695 | 0.698 | 2.086 | 0.272 | 70.04 |
+| `(2.0, 5.0)` | 80.50 | 30.66 | 70.12 | 99.92 | 99.28 | 0.207 | 0.891 | 2.124 | 0.283 | 73.34 |
+
+**Key takeaway:** Even under complete waveform collapse ($\mu=0$, $\mathrm{nMSE}=9372.5$, $r=-0.002$) where neural attackers drop to $5.50\text{--}6.97\%$, `Cov-LDA` remains at $98.29\%$ (and $\ge 97.75\%$ across the entire grid).
