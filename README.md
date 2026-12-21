@@ -100,3 +100,4 @@ Verified on the exact canonical dataset (`N=106`, 4,748 trials, split `2769/396/
 ## Audit Notes: nMSE & Reproducibility
 - **nMSE:** Per-trial $\|\tilde{x}_i - x_i\|_F^2 / \|x_i\|_F^2$; values $>1$ reflect high distortion budgets and should be read alongside $R^2$/PSD checks and `Cov-LDA`.
 - **GRL & Attackers:** See `scripts/run_noise_control.py` and the reference notebook for GRL placement, EA fitting, and post-hoc attacker training.
+- **Pearson fidelity reference (`results/pearson_fidelity.json`):** Theoretical r = 1/sqrt(1+nMSE) for {0.25, 1, 4, 16} -> {0.8944, 0.7071, 0.4472, 0.2425} (labeled theoretical, not empirical X_san).
