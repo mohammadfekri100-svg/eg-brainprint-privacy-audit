@@ -156,7 +156,18 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 	\end{equation}
 	with adversarial strength $\lambda = 2.0$ (linearly ramped from $0$ to $\lambda$ over the first 10 epochs), fidelity weight $\mu = 0.1$, batch size 64, and 60 training epochs using AdamW (weight decay $10^{-4}$; learning rates $10^{-3}$ for sanitizer/MI/ShallowConvNet and $2 \times 10^{-3}$ for the EEGNet adversary).
 	
+	\subsection{Matched-Noise Control}
+	\label{sec:noise}
+	To test whether suppression of neural attackers requires a learned sanitizer, we replaced $S_\theta$ by additive noise. For every trial and seed, white Gaussian noise was band-limited to $1$--$40$~Hz (FFT mask) and rescaled per trial so that the ratio of noise power to $X_{\text{EA}}$ power equals the realized nMSE of EA + Multi-Adv for the same seed (targets: 4.27, 4.98, 2.87). Noise was drawn independently for training, validation and test trials, and all four attackers and the MI classifier were retrained from scratch under the matched trial-level protocol.
+
 	% ==========================================================================
+\paragraph{Normalized MSE Definition and Complementary Metrics.}
+We compute per-trial normalized mean squared error as
+\[
+\mathrm{nMSE}_i = \frac{\|\tilde{x}_i - x_i\|_F^2}{\|x_i\|_F^2},
+\]
+reported as mean $\pm$ SD across test trials and seeds ($\mathrm{ddof}=1$). Because $\mathrm{nMSE}$ is scale-sensitive and does not measure mutual information loss (e.g., scalar gain $3\times$ yields $\mathrm{nMSE}=4$ without discarding information), we pair it with complementary distortion checks: linear correlation / $R^2$ against EA-aligned signals, spectral/PSD deviation, and the covariance-rebound diagnostic ($\mathrm{Cov\text{-}LDA}$).
+
 	\section{Experimental Design}
 	% ==========================================================================
 	\subsection{Within-Session Evaluation Protocols}
@@ -186,6 +197,9 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 	which is identically zero for Raw Baseline and EA Only (since no residual perturbation is added beyond the input transform).
 	
 	% ==========================================================================
+\paragraph{Trial-Level Protocol Validity and Leakage Controls.}
+The primary audit evaluates within-session trial-level splits ($2769/396/1583$, $N=106$) rather than cross-session transfer. Euclidean Alignment (EA) is applied per subject without leaking test labels or test-set whitening statistics into attacker training; any identical counts across summaries are explicitly disambiguated so readers do not conflate trial-level and run-level protocols.
+
 	\section{Results}
 	% ==========================================================================
 	Tables~\ref{tab:runlevel_json} and \ref{tab:triallevel_json} summarize the 3-seed audit under the Run-Level and Matched Trial-Level protocols, respectively. Figures~\ref{fig:evalgap} and \ref{fig:splitcomp} visualize the cross-architecture evaluation gap and the comparison between both within-session protocols.
@@ -211,7 +225,7 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 	\centering
 	\scriptsize
 	\setlength{\tabcolsep}{3.2pt}
-	\caption{Matched Trial-Level Split Audit (Identical $1\text{--}40\text{ Hz}$ preprocessing; $N=106$; 3 seeds, mean $\pm$ sample std, $\text{ddof}=1$).}
+	\caption{Matched Trial-Level Split Audit (Identical $1\text{--}40\text{ Hz}$ preprocessing; $N=106$; 3 seeds, mean $\pm$ sample std, $\text{ddof}=1$; last row: matched-noise control, see Section~\ref{sec:noise}).}
 	\label{tab:triallevel_json}
 	\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccccc@{}}
 		\toprule
@@ -220,6 +234,7 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 		Raw Baseline & $81.68\pm0.35$ & $70.29\pm4.74$ & $91.96\pm1.33$ & $99.56\pm0.00$ & $100.00\pm0.00$ & $\mathbf{100.00\pm0.00}$ \\
 		EA Only & $79.77\pm0.29$ & $33.15\pm8.67$ & $75.83\pm12.95$ & $100.00\pm0.00$ & $96.59\pm0.00$ & $\mathbf{100.00\pm0.00}$ \\
 		EA + Multi-Adv ($\lambda=2.0$) & $78.84\pm0.83$ & $13.96\pm4.35$ & $40.35\pm7.17$ & $97.64\pm1.83$ & $99.77\pm0.13$ & $\mathbf{99.79\pm0.10}$ \\
+		EA + Matched Noise & $79.41\pm0.70$ & $3.35\pm1.16$ & $3.20\pm1.17$ & $76.76\pm12.02$ & $5.69\pm3.95$ & $\mathbf{76.76\pm12.02}$ \\
 		\bottomrule
 	\end{tabular*}
 \end{table}
@@ -258,6 +273,8 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 	\end{figure}
 	
 	% ==========================================================================
+	\paragraph{Matched-noise control.} At matched nMSE ($4.04\pm1.07$), band-limited noise yields MI utility of $79.41\pm0.70$\%, EEGNet $3.35\pm1.16$\%, ShallowConvNet $3.20\pm1.17$\%, BP-LDA $76.76\pm12.02$\% and Cov-LDA $5.69\pm3.95$\% (last row of Table~\ref{tab:triallevel_json}), i.e.\ lower attacker accuracy than EA + Multi-Adv for all four attackers at similar MI utility. The sanitizer leaves Cov-LDA at $99.77$\%, whereas independent noise suppresses it to $5.69\pm3.95$\%. BP-LDA remains the worst-case attacker under noise and varied with the per-seed nMSE target (66.5\% at nMSE 4.98, 73.8\% at nMSE 4.27, 90.0\% at nMSE 2.87); seeds differ in both noise realization and nMSE, so a controlled nMSE sweep is needed to separate these factors. Because MI utility barely changes relative to EA only ($79.77$\%), it should be interpreted cautiously.
+
 	% ==========================================================================
 	\section{Discussion}
 	% ==========================================================================
@@ -280,13 +297,13 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 	
 	\textbf{Why EA Helps Transfer Learning Without Guaranteeing Privacy.} Euclidean Alignment was originally designed to reduce inter-subject covariate shift for cross-subject BCI transfer \cite{he2020transfer}. Our results confirm that EA indeed disrupts features exploited by convolutional decoders (halving EEGNet identification accuracy). However, EA only aligns each subject's \emph{mean} second-order spatial covariance matrix toward the identity; it does not equalize trial-to-trial covariance dispersion, frequency-specific spatial patterns, or higher-order statistical structure. Consequently, a regularized log-Euclidean classifier (Cov-LDA) can still separate 106 subjects with $>96.5\%$ accuracy after EA alone.
 	
-	\textbf{Why Multi-Adversarial GRL Fails to Transfer.} Adversarial training with GRL \cite{ganin2016domain, ozdenizci2020learning} optimizes the residual sanitizer strictly against the gradients of the coupled neural discriminators (EEGNet and ShallowConvNet). A plausible interpretation is that the sanitizer learns high-amplitude temporal perturbations ($\text{nMSE} > 4.0$ relative to $X_{\text{EA}}$) that disrupt the learned convolutional kernels of those neural architectures while leaving subject-specific second-order spatial covariance structure largely intact—or even inadvertently introducing distinct residual covariance signatures. Direct geometric quantification of inter- versus intra-subject log-Euclidean distances before and after sanitization remains an important next step to test this mechanism directly.
-	
+	\textbf{Why Multi-Adversarial GRL Fails to Transfer.} Adversarial training with GRL \cite{ganin2016domain, ozdenizci2020learning} optimizes the residual sanitizer only against the gradients of the coupled neural discriminators. The matched-noise control shows that the neural-attacker drop itself does not require learning: band-limited noise at the same per-trial nMSE lowers EEGNet and ShallowConvNet to about $3$\% (versus $13.96$\% and $40.35$\% for the sanitizer) at similar MI utility, so low neural-attacker accuracy alone cannot distinguish learned sanitization from added energy. What separates the sanitizer from noise is the covariance side: Cov-LDA falls to $5.69\pm3.95$\% under independent noise but stays at $99.77$\% under the sanitizer, which is consistent with a perturbation that is a function of its input and preserves second-order subject structure. We have not tested this mechanism directly; geometric quantification of inter- versus intra-subject log-Euclidean distances before and after sanitization remains an important next step.
+
 	\textbf{Implications for Neuroprivacy Auditing.} From a practical BCI deployment perspective, our findings indicate that signal-level privacy defenses cannot be certified solely against neural adversaries—even when multiple neural architectures are combined during training. Credible neuroprivacy benchmarks should adopt \textbf{worst-case, cross-architecture auditing} that explicitly pairs deep neural attackers with classical spectral (BP-LDA) and second-order covariance (Cov-LDA) attackers, alongside signal-fidelity metrics ($\text{nMSE}$) to detect destructive over-perturbation.
 	% ==========================================================================
 	\section{Limitations}
 	% ==========================================================================
-	Several limitations should be noted. First, both audited protocols are \textbf{within-session} on a single dataset (PhysioNet EEGMMIDB); cross-session generalization across separate recording days remains untested. Second, our multi-seed evaluation uses three training seeds ($42, 123, 456$); the reported sample standard deviations therefore reflect training and initialization variability across runs rather than statistical uncertainty across the 106 subjects, and we refrain from formal hypothesis-testing claims. Third, our audit focused on one residual sanitizer family and two neural adversaries; future work should investigate explicitly covariance-aware or Riemannian-manifold privacy objectives.
+	Several limitations should be noted. First, both audited protocols are \textbf{within-session} on a single dataset (PhysioNet EEGMMIDB); cross-session generalization across separate recording days remains untested. Second, our multi-seed evaluation uses three training seeds ($42, 123, 456$); the reported sample standard deviations therefore reflect training and initialization variability across runs rather than statistical uncertainty across the 106 subjects, and we refrain from formal hypothesis-testing claims. Third, our audit focused on one residual sanitizer family and two neural adversaries; future work should investigate explicitly covariance-aware or Riemannian-manifold privacy objectives. Fourth, the matched-noise control uses single-trial attackers without noise-specific adaptation (e.g., multi-trial aggregation or denoising), was run only on the matched trial-level split, and nMSE itself does not measure information loss (a $3\times$ gain gives $\mathrm{nMSE}=4$ without removing information); privacy--utility trade-offs should therefore be characterized by curves over nMSE rather than a single operating point.
 	
 	% ==========================================================================
 	\section{Conclusion}

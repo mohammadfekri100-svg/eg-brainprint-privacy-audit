@@ -96,3 +96,7 @@ Verified on the exact canonical dataset (`N=106`, 4,748 trials, split `2769/396/
 | **EA + Band-Limited Noise (Matched nMSE)** | 4.04 ± 1.07 | **79.41 ± 0.70** | **3.35 ± 1.16** | **3.20 ± 1.17** | **76.76 ± 12.02** | **5.69 ± 3.95** | **76.76 ± 12.02** |
 
 * **Key Finding:** At the exact same `nMSE` distortion budget, unstructured band-limited Gaussian noise strictly dominates `EA + Multi-Adv (λ=2.0)` on both MI utility and all four attackers, confirming that the neural sanitizer's `Cov-LDA` rebound (`99.77%` vs `5.69%`) is driven by structured spatial distortion. Even under this noise, spectral `BP-LDA` still recovers **76.76 ± 12.02%** subject identity.
+
+## Audit Notes: nMSE & Reproducibility
+- **nMSE:** Per-trial $\|\tilde{x}_i - x_i\|_F^2 / \|x_i\|_F^2$; values $>1$ reflect high distortion budgets and should be read alongside $R^2$/PSD checks and `Cov-LDA`.
+- **GRL & Attackers:** See `scripts/run_noise_control.py` and the reference notebook for GRL placement, EA fitting, and post-hoc attacker training.
