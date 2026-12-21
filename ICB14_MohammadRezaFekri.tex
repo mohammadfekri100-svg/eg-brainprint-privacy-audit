@@ -276,6 +276,13 @@ The primary audit evaluates within-session trial-level splits ($2769/396/1583$, 
 	\paragraph{Matched-noise control.} At matched nMSE ($4.04\pm1.07$), band-limited noise yields MI utility of $79.41\pm0.70$\%, EEGNet $3.35\pm1.16$\%, ShallowConvNet $3.20\pm1.17$\%, BP-LDA $76.76\pm12.02$\% and Cov-LDA $5.69\pm3.95$\% (last row of Table~\ref{tab:triallevel_json}), i.e.\ lower attacker accuracy than EA + Multi-Adv for all four attackers at similar MI utility. The sanitizer leaves Cov-LDA at $99.77$\%, whereas independent noise suppresses it to $5.69\pm3.95$\%. BP-LDA remains the worst-case attacker under noise and varied with the per-seed nMSE target (66.5\% at nMSE 4.98, 73.8\% at nMSE 4.27, 90.0\% at nMSE 2.87); seeds differ in both noise realization and nMSE, so a controlled nMSE sweep is needed to separate these factors. Because MI utility barely changes relative to EA only ($79.77$\%), it should be interpreted cautiously.
 
 	% ==========================================================================
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.92\linewidth]{figures/fig4_noise_sweep.png}
+		\caption{Privacy--utility and attacker-evasion trajectories across a band-limited noise sweep ($\mathrm{nMSE} \in \{0.25, 1, 4, 16\}$). Neural attackers drop early, whereas Cov-LDA falls between 1 and 4 and BP-LDA persists until 16.}
+		\label{fig:noise_sweep}
+	\end{figure}
+
 	\section{Discussion}
 	% ==========================================================================
 	Our audit exposes a pronounced \emph{cross-architecture evaluation gap} in EEG privacy sanitization (summarized in Table~\ref{tab:gap_summary}). While multi-adversarial GRL ($\lambda=2.0$) substantially reduces the accuracy of the neural attackers it was trained against—driving EEGNet down to $12.95\%$ (run-level) and $13.96\%$ (trial-level)—this apparent privacy gain completely fails to transfer to classical second-order attackers. Under both within-session protocols, Cov-LDA remains above $98.6\%$, demonstrating that neural-only privacy evaluations can severely overestimate real-world protection.
