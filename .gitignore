@@ -3,3 +3,8 @@
 *.pth
 .DS_Store
 __pycache__/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
