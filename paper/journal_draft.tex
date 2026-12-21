@@ -332,7 +332,21 @@ The primary audit evaluates within-session trial-level splits ($2769/396/1583$, 
 
 	\textbf{Implications for Neuroprivacy Auditing.} From a practical BCI deployment perspective, our findings indicate that signal-level privacy defenses cannot be certified solely against neural adversaries—even when multiple neural architectures are combined during training. Credible neuroprivacy benchmarks should adopt \textbf{worst-case, cross-architecture auditing} that explicitly pairs deep neural attackers with classical spectral (BP-LDA) and second-order covariance (Cov-LDA) attackers, alongside signal-fidelity metrics ($\text{nMSE}$) to detect destructive over-perturbation.
 	% ==========================================================================
-	\section{Limitations}
+	% === AUDIT-CHECKLIST:START ===
+\subsection{Recommended Auditing Checklist}
+\label{sec:checklist}
+Based on the cross-architecture evaluation gap observed in this audit, we suggest the following minimum checklist for evaluating EEG privacy defenses. It is a recommendation derived from our experiments, not a validated standard.
+\begin{enumerate}
+	\item \textbf{Cross-architecture attackers.} Train fresh post-hoc attackers from scratch, spanning deep models (e.g., EEGNet, ShallowConvNet) and classical pipelines (e.g., BP-LDA, Cov-LDA), under identical splits. Report worst-case identification as the per-seed maximum over attackers, together with $N$ and the chance level.
+	\item \textbf{Leakage-free splits and alignment.} Fix the data split independently of the training seed, verify the test indices, and fit EA and any standardization strictly on training data. State explicitly whether the protocol is within-session or cross-session.
+	\item \textbf{Matched non-learned baselines.} Compare learned sanitizers against additive-noise controls matched in $\mathrm{nMSE}$ (defined once and used consistently). Because $\mathrm{nMSE}$ does not measure information loss, report it with complementary fidelity checks (correlation or $R^2$, PSD deviation).
+	\item \textbf{Adaptive attackers.} Test whether denoising, filtering, or recalibration before the attack recovers identity leakage. % TODO: cite Step 3 results (\ref{...}) once available.
+	\item \textbf{Covariance geometry.} Report inter- versus intra-subject log-Euclidean distances, with a scale-invariant companion metric, on the held-out test split. % TODO: cite Step 2 results (Fig.~\ref{...}) once available.
+	\item \textbf{Multi-seed reporting.} Report $\mathrm{mean}\pm\mathrm{SD}$ ($\mathrm{ddof}=1$) over several training seeds, mark deterministic attackers (SD $=0$), and note that the SD reflects training variability rather than uncertainty across subjects.
+\end{enumerate}
+% === AUDIT-CHECKLIST:END ===
+
+\section{Limitations}
 	% ==========================================================================
 	Several limitations should be noted. First, both audited protocols are \textbf{within-session} on a single dataset (PhysioNet EEGMMIDB); cross-session generalization across separate recording days remains untested. Second, our multi-seed evaluation uses three training seeds ($42, 123, 456$); the reported sample standard deviations therefore reflect training and initialization variability across runs rather than statistical uncertainty across the 106 subjects, and we refrain from formal hypothesis-testing claims. Third, our audit focused on one residual sanitizer family and two neural adversaries; future work should investigate explicitly covariance-aware or Riemannian-manifold privacy objectives. Fourth, the matched-noise control uses single-trial attackers without noise-specific adaptation (e.g., multi-trial aggregation or denoising), was run only on the matched trial-level split, and nMSE itself does not measure information loss (a $3\times$ gain gives $\mathrm{nMSE}=4$ without removing information); privacy--utility trade-offs should therefore be characterized by curves over nMSE rather than a single operating point.
 	
