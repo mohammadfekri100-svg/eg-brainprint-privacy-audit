@@ -283,6 +283,23 @@ The primary audit evaluates within-session trial-level splits ($2769/396/1583$, 
 		\label{fig:noise_sweep}
 	\end{figure}
 
+	\begin{table}[htbp]
+		\centering
+		\caption{Band-limited Gaussian noise sweep across target $\mathrm{nMSE}$ budgets (3 seeds, $N=106$, \texttt{results/noise\_sweep\_band\_matched.json}).}
+		\label{tab:nmse_sweep}
+		\begin{tabular}{lccccc}
+			\toprule
+			Target nMSE & MI (\%) & EEGNet (\%) & Shallow (\%) & BP-LDA (\%) & Cov-LDA (\%) \\
+			\midrule
+			0.25 & 79.85$\pm$0.35 & 13.75$\pm$2.44 & 36.79$\pm$10.98 & 99.81$\pm$0.06 & 93.39$\pm$0.19 \\
+			1 & 79.70$\pm$0.45 & 7.45$\pm$2.09 & 10.59$\pm$2.65 & 98.80$\pm$0.29 & 59.91$\pm$0.41 \\
+			4 & 79.47$\pm$0.96 & 3.35$\pm$0.63 & 2.80$\pm$0.41 & 77.87$\pm$0.80 & 4.72$\pm$0.41 \\
+			16 & 77.47$\pm$0.66 & 1.56$\pm$0.60 & 1.07$\pm$0.56 & 8.59$\pm$0.55 & 1.31$\pm$0.35 \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+
+
 	\section{Discussion}
 	% ==========================================================================
 	Our audit exposes a pronounced \emph{cross-architecture evaluation gap} in EEG privacy sanitization (summarized in Table~\ref{tab:gap_summary}). While multi-adversarial GRL ($\lambda=2.0$) substantially reduces the accuracy of the neural attackers it was trained against—driving EEGNet down to $12.95\%$ (run-level) and $13.96\%$ (trial-level)—this apparent privacy gain completely fails to transfer to classical second-order attackers. Under both within-session protocols, Cov-LDA remains above $98.6\%$, demonstrating that neural-only privacy evaluations can severely overestimate real-world protection.
