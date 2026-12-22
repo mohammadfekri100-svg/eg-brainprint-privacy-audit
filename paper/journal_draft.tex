@@ -110,11 +110,12 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 	
 	All signals were bandpass-filtered between $1$ and $40\text{ Hz}$ without per-trial z-scoring. To avoid distorting the spatial covariance whitening induced by EA, global per-channel standardization (mean and standard deviation fitted strictly on the training split) was applied \textbf{only} to the \textbf{Raw Baseline} condition; both \textbf{EA Only} and \textbf{EA + Multi-Adv} operated directly on the EA-whitened signals without any subsequent channel standardization (Table~\ref{tab:pipeline}).
 	
-	\begin{table}[htbp]
+	\begin{table*}[htbp]
 		\centering
 		\caption{Input preprocessing and transformation pipeline across the three audited conditions.}
 		\label{tab:pipeline}
-		\begin{tabular}{ll}
+		\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
 			\toprule
 			\textbf{Condition} & \textbf{Input Transformation Pipeline (after $1\text{--}40\text{ Hz}$ Bandpass)} \\
 			\midrule
@@ -123,7 +124,8 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 			EA + Multi-Adv & Subject-specific EA followed directly by residual sanitizer $S_\theta(X_{\text{EA}})$ \\
 			\bottomrule
 		\end{tabular}
-	\end{table}
+}
+	\end{table*}
 	
 	\subsection{Threat Model}
 	We formalize our audit as a \textbf{supervised subject re-identification} problem under a \textbf{client-side sanitization} model with three explicit roles:
