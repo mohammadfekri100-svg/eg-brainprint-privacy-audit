@@ -3,6 +3,7 @@
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{adjustbox}
 \usepackage{multirow}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \usepackage{microtype}
@@ -16,8 +17,18 @@
 
 \title{Auditing EEG Brainprint Privacy Defenses}
 
-\author[ut]{Mohammad Reza Fekri}
-\affiliation[ut]{organization={Department of Sports Engineering, University of Tehran},
+\author[ut]{Mohammad Reza Fekri\corref{cor1}}
+\ead{mohammadrezafekri@ut.ac.ir}
+\cortext[cor1]{Corresponding author.}
+
+\author[tmu]{Monire SadrBazaz}
+\ead{sadrbazaz@modares.ac.ir}
+
+\affiliation[ut]{organization={Department of Sports Engineering, Faculty of Engineering Sciences, University of Tehran},
+            city={Tehran},
+            country={Iran}}
+
+\affiliation[tmu]{organization={Department of Computer Engineering, Faculty of Electrical and Computer Engineering, Tarbiat Modares University},
             city={Tehran},
             country={Iran}}
 
@@ -32,17 +43,13 @@ EEG brainprint \sep neural privacy \sep Euclidean alignment \sep adversarial san
 \end{frontmatter}
 
 \section{Introduction}
-	% ==========================================================================
 	Electroencephalography (EEG)-based Brain-Computer Interfaces (BCIs), particularly those driven by Motor Imagery (MI), enable direct neural communication and rehabilitation without invasive surgery. However, scalp EEG recordings simultaneously encode task-relevant neural dynamics and stable, subject-specific biometric signatures—commonly referred to as \emph{brainprints}—arising from individual cortical folding, skull conductivity, and resting-state spectral-spatial organization \cite{gui2019survey}. As neural data are increasingly aggregated in cloud platforms and shared repositories, unintended subject re-identification poses a serious neuroprivacy risk.
 	
 	To mitigate brainprint leakage while preserving MI decoding utility, recent studies have explored signal-level sanitization via adversarial training (e.g., Gradient Reversal Layers, GRL) and domain-alignment transforms such as Euclidean Alignment (EA). A critical methodological vulnerability, however, is that privacy defenses are frequently evaluated only against a single neural adversary or against the same architecture used during adversarial training. If a sanitizer merely obfuscates features exploited by specific convolutional filters while leaving second-order spatial covariance or band-power structure intact, privacy protection may be severely overestimated.
 	
 	In this study, we conduct a controlled, cross-architecture privacy audit of per-subject EA and multi-adversarial GRL sanitization on the PhysioNet EEGMMIDB dataset ($N=106$ subjects). By evaluating four fresh post-hoc attackers spanning both deep neural networks (EEGNet, ShallowConvNet) and classical statistical pipelines (log-band-power LDA and log-Euclidean covariance LDA) across two matched within-session protocols, we expose a pronounced \emph{cross-architecture evaluation gap}: defenses that appear highly effective against neural attackers fail to transfer to second-order covariance attackers, leaving worst-case identification above 98\% for all alignment and learned defenses.
 	
-	% ==========================================================================
-% ==========================================================================
 \section{Related Work}
-% ==========================================================================
 \subsection{EEG-Based Biometric Identification}
 Electroencephalography exhibits stable inter-subject variability driven by individual neuroanatomy, skull conductivity, and resting-state functional organization, enabling subject identification (\emph{brainprints}) across resting-state, event-related potential (ERP), and motor imagery (MI) paradigms \cite{gui2019survey, bidgoly2020survey}. Early biometric pipelines relied on spectral band power and autoregressive features, while ERP-based protocols such as CEREBRE achieved near-perfect identification accuracy \cite{ruizblondet2016cerebre}. More recently, compact end-to-end convolutional architectures—including EEGNet \cite{lawhern2018eegnet} and ShallowConvNet \cite{schirrmeister2017deep}—have demonstrated strong subject-identification performance directly from multi-channel time series.
 
@@ -54,9 +61,7 @@ Inspired by domain-adversarial neural networks using Gradient Reversal Layers (G
 
 \subsection{Spatial Whitening and Log-Euclidean EEG Representations}
 In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2020transfer} aligns each subject's mean spatial covariance matrix to the identity matrix, reducing inter-subject distribution shift without requiring target labels. Concurrently, Riemannian and log-Euclidean geometry frameworks represent EEG trials via symmetric positive-definite (SPD) spatial covariance matrices \cite{arsigny2007geometric, barachant2012multiclass, yger2017riemannian, congedo2017riemannian}. Combined with Ledoit--Wolf shrinkage Linear Discriminant Analysis (LDA) \cite{ledoit2004well, blankertz2011single}, log-Euclidean covariance descriptors capture fine-grained cross-channel spatial structure that differs fundamentally from the temporal-spatial filters learned by compact CNNs. Our audit bridges these literatures by testing whether EA and multi-adversarial GRL defenses transfer to such second-order statistical attackers.
-	% ==========================================================================
 	\section{Materials and Methods}
-	% ==========================================================================
 	\subsection{Dataset and Preprocessing}
 	We used the PhysioNet EEG Motor Movement/Imagery Dataset (EEGMMIDB) \cite{goldberger2000physiobank}, recorded with $C = 64$ scalp channels at $f_s = 160\text{ Hz}$. We extracted 4-second MI epochs ($T = 640$ samples) from Runs 4, 8, and 12 (Task 2: imagined opening and closing of left vs.\ right fist). Three subjects recorded at 128~Hz (IDs 88, 92, and 100) were excluded to avoid resampling artifacts, leaving $N = 106$ subjects (uniform-class chance identification accuracy: $1/106 = 0.94\%$). Each subject performs nominally 15 MI trials per run across the three runs ($106 \times 45 = 4{,}770$ nominal trials); excluding 22 truncated or incomplete epochs in the source EDF files yielded $4{,}748$ valid trials in total ($2{,}769$ train, $396$ validation, and $1{,}583$ test).
 	
@@ -66,7 +71,8 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 		\centering
 		\caption{Input preprocessing and transformation pipeline across the three audited conditions.}
 		\label{tab:pipeline}
-		\begin{tabular}{ll}
+		\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{ll}
 			\toprule
 			\textbf{Condition} & \textbf{Input Transformation Pipeline (after $1\text{--}40\text{ Hz}$ Bandpass)} \\
 			\midrule
@@ -75,6 +81,7 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 			EA + Multi-Adv & Subject-specific EA followed directly by residual sanitizer $S_\theta(X_{\text{EA}})$ \\
 			\bottomrule
 		\end{tabular}
+\end{adjustbox}
 	\end{table}
 	
 	\subsection{Threat Model}
@@ -108,9 +115,8 @@ In transfer learning for MI-BCIs, per-subject Euclidean Alignment (EA) \cite{he2
 	
 	\subsection{Matched-Noise Control}
 	\label{sec:noise}
-	To test whether suppression of neural attackers requires a learned sanitizer, we replaced $S_\theta$ with additive noise. White Gaussian noise was band-limited to $1$--$40$~Hz (FFT mask) and rescaled per trial using \texttt{noise\_control\_ea.match\_noise\_nmse} so that each trial's noise-to-signal power ratio matched the target global $\mathrm{nMSE}$ of EA + Multi-Adv for the same seed (original audit targets: $4.27$, $4.98$, $2.87$). In the post-hoc noise-control audit, all four attackers and the MI classifier were retrained from scratch under the matched trial-level protocol. In the covariance-geometry audit (Section~\ref{sec:cov_geom_methods}), we additionally separate split-wise training and test noise draws and test both scalar global-$\mathrm{nMSE}$ targets, exact per-trial $\mathrm{nMSE}_i$ vector targets, and an information-preserving scalar gain control at the identical global $\mathrm{nMSE}$.
+	To test whether suppression of neural attackers requires a learned sanitizer, we replaced $S_\theta$ with additive noise. White Gaussian noise was band-limited to $1$--$40$~Hz (FFT mask) and rescaled per trial using \texttt{noise\_control\_ea.\allowbreak match\_noise\_nmse} so that each trial's noise-to-signal power ratio matched the target global $\mathrm{nMSE}$ of EA + Multi-Adv for the same seed (original audit targets: $4.27$, $4.98$, $2.87$). In the post-hoc noise-control audit, all four attackers and the MI classifier were retrained from scratch under the matched trial-level protocol. In the covariance-geometry audit (Section~\ref{sec:cov_geom_methods}), we additionally separate split-wise training and test noise draws and test both scalar global-$\mathrm{nMSE}$ targets, exact per-trial $\mathrm{nMSE}_i$ vector targets, and an information-preserving scalar gain control at the identical global $\mathrm{nMSE}$.
 
-	% ==========================================================================
 \paragraph{Normalized MSE Definition and Complementary Metrics.}
 We compute per-trial normalized mean squared error as
 \[
@@ -119,7 +125,6 @@ We compute per-trial normalized mean squared error as
 where $\mathrm{nMSE}_{\text{global}}$ is our primary summary metric across all audit tables (reported as mean $\pm$ SD across training seeds, $\mathrm{ddof}=1$), and the mean per-trial ratio $\overline{\mathrm{nMSE}}_i$ is logged alongside it to verify agreement. Because $\mathrm{nMSE}$ is scale-sensitive and does not measure information loss (a $3\times$ scalar gain yields $\mathrm{nMSE}=4$ with zero information loss), we pair it with empirical per-trial Pearson correlation $r$ against $X_{\text{EA}}$, a matched-$\mathrm{nMSE}$ scalar gain control, and the covariance-geometry diagnostics below.
 
 	\section{Experimental Design}
-	% ==========================================================================
 	\subsection{Within-Session Evaluation Protocols}
 	To isolate the effect of data partitioning under identical preprocessing ($1\text{--}40\text{ Hz}$, $N=106$), we evaluated two within-session splits with identical sample counts (2,769 train, 396 validation, 1,583 test):
 	\begin{itemize}
@@ -142,13 +147,11 @@ where $\mathrm{nMSE}_{\text{global}}$ is our primary summary metric across all a
 	\end{equation}
 	To quantify the additional waveform distortion introduced by the residual sanitizer relative to its direct input ($X_{\text{in}} = X_{\text{EA}}$ for EA + Multi-Adv), we report $\mathrm{nMSE}_{\text{global}}$ (Section~\ref{sec:noise}) on the test split as mean $\pm$ SD across training seeds, complemented in the geometry audit by $\overline{\mathrm{nMSE}}_i$ and empirical per-trial Pearson correlation $r$. Both distortion metrics are identically zero ($r=1$) for Raw Baseline and EA Only.
 	
-	% ==========================================================================
 \subsection{Log-Euclidean Covariance Geometry Audit}\label{sec:cov_geom_methods}
 To test directly why Cov-LDA accuracy remains high after learned sanitization, we audit trial covariance geometry in the exact regularized Log-Euclidean space used by Cov-LDA: $C_i = \frac{1}{T} X_i X_i^\top + \epsilon \frac{\operatorname{tr}(C_i)}{C} I$ with $\epsilon = 10^{-5}$ (eigenvalues floored at $10^{-12}$ prior to matrix logarithm, vectorized via the upper triangle with $\sqrt{2}$ off-diagonal weighting so Euclidean vector distance equals the exact Frobenius norm $\|\log C_i - \log C_j\|_F$). All geometric metrics are evaluated strictly on the held-out \texttt{test} split ($N_{\text{te}}=1{,}583$; $11{,}032$ intra-subject and $1{,}241{,}121$ inter-subject pairs) to avoid in-sample sanitizer bias. Because isotropic pairwise distance ratios can mask linear class separability exploited by shrinkage LDA, we report four complementary metrics: (i) mean inter-/intra-subject Log-Euclidean distance ratio, (ii) isotropic Log-Euclidean $1$-NN test accuracy (fitted on \texttt{tr}), (iii) inter-/intra-subject distance ratio and silhouette score in the out-of-sample shrinkage-LDA discriminant space (fitted strictly on \texttt{tr}), and (iv) scale-invariant \texttt{Cov-LDA} test accuracy. We compare deterministic baselines (Raw Baseline, EA Only; $\mathrm{SD}=0$) against 3-seed canonical \texttt{EA + Multi-Adv} checkpoints, a matched-$\mathrm{nMSE}$ scalar gain control (\texttt{mode="gain"}), split-wise matched band-limited noise (both global-$\mathrm{nMSE}$ scalar target and exact per-trial $\mathrm{nMSE}_i$ vector target, with train/test targets computed strictly within each split), and fixed-$\mathrm{nMSE}\in\{4, 16\}$ anchors, reporting $\mathrm{mean}\pm\mathrm{SD}$ ($\mathrm{ddof}=1$) across seeds $\{42, 123, 456\}$.
 
 \paragraph{Trial-Level Protocol Validity and Leakage Controls.}
 The primary audit evaluates within-session trial-level splits ($2769/396/1583$, $N=106$) rather than cross-session transfer. The trial-level split uses a fixed \texttt{split\_seed=42} decoupled from training seeds ($\{42, 123, 456\}$), verified via a deterministic test-index hash; Euclidean Alignment (EA) whitening matrices are fitted strictly on the training split per subject ($\epsilon=10^{-5}$ relative to $\lambda_{\max}$) without leaking validation or test statistics; any identical counts across summaries are explicitly disambiguated so readers do not conflate trial-level and run-level protocols.
-
 
 \subsection{Adaptive and Multi-Trial Privacy Audit}\label{sec:adaptive_methods}
 To test whether privacy estimates hold against defense-aware adversaries, we evaluate three classes of adaptive attackers on the canonical 106-subject trial-level split (\texttt{hash=de3f2769769548a4}, seeds $\{42,123,456\}$): (i) \emph{preprocessing-adapted} attackers that apply $8\text{--}30\,\mathrm{Hz}$ band-pass filtering with re-standardization (\texttt{bp\_8\_30}) or 32-component spatial PCA (\texttt{pca32}), both fit strictly on \texttt{tr} to prevent data leakage; (ii) a five-band filter-bank covariance attacker (\texttt{FB-Cov-LDA}, bands $1\text{--}4$, $4\text{--}8$, $8\text{--}13$, $13\text{--}30$, and $30\text{--}40\,\mathrm{Hz}$) fit on \texttt{tr}; and (iii) \emph{multi-trial session aggregation} ($K \in \{1,3,5,10\}$ log-probability fusion and $K \in \{3,5\}$ covariance averaging, \texttt{CovAvg-LDA}). Multi-trial aggregation assumes the adversary knows which test trials originate from the same subject/session and is therefore reported explicitly as an \emph{oracle-linked session upper bound}.
@@ -157,7 +160,6 @@ To test whether privacy estimates hold against defense-aware adversaries, we eva
 To test whether the persistence of \texttt{Cov-LDA} leakage is an artifact of our default loss weights ($\lambda=2.0$, $\mu=0.1$), we conduct a 27-run three-seed ablation across nine $(\lambda,\mu)$ pairs on the canonical split: a $\lambda$-sweep over $\lambda \in \{0.0, 0.5, 1.0, 5.0, 10.0\}$ at fixed $\mu=0.1$, and a $\mu$-sweep over $\mu \in \{0.0, 0.01, 1.0, 5.0\}$ at fixed $\lambda=2.0$. Every run is evaluated with the full post-hoc attacker suite, distortion metrics ($\mathrm{nMSE}$, trial-level Pearson $r$), and Log-Euclidean covariance geometry metrics ($\mathrm{LDA}_r$, 1-NN).
 
 	\section{Results}
-	% ==========================================================================
 	Tables~\ref{tab:runlevel_json} and \ref{tab:triallevel_json} summarize the 3-seed audit under the Run-Level and Matched Trial-Level protocols, respectively. Figures~\ref{fig:evalgap} and \ref{fig:splitcomp} visualize the cross-architecture evaluation gap and the comparison between both within-session protocols.
 	
 \begin{table}[htbp]
@@ -204,7 +206,8 @@ To test whether the persistence of \texttt{Cov-LDA} leakage is an artifact of ou
 		\centering
 		\caption{Per-seed Worst-Case attacker breakdown for EA + Multi-Adv ($\lambda=2.0$) under the Matched Trial-Level split ($N=106$).}
 		\label{tab:perseed}
-		\begin{tabular}{cccccc}
+		\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{cccccc}
 			\toprule
 			\textbf{Seed} & \textbf{BP-LDA (\%)} & \textbf{Cov-LDA (\%)} & \textbf{Worst-Case ID (\%)} & \textbf{Dominant Attacker} & \textbf{nMSE} \\
 			\midrule
@@ -213,6 +216,7 @@ To test whether the persistence of \texttt{Cov-LDA} leakage is an artifact of ou
 			456 & 99.68 & 99.62 & \textbf{99.68} & BP-LDA & 2.87 \\
 			\bottomrule
 		\end{tabular}
+\end{adjustbox}
 	\end{table}
 	
 	\begin{figure}[htbp]
@@ -229,10 +233,8 @@ To test whether the persistence of \texttt{Cov-LDA} leakage is an artifact of ou
 		\label{fig:splitcomp}
 	\end{figure}
 	
-	% ==========================================================================
 	\paragraph{Matched-noise control.} At matched nMSE ($4.04\pm1.07$), band-limited noise yields MI utility of $79.41\pm0.70$\%, EEGNet $3.35\pm1.16$\%, ShallowConvNet $3.20\pm1.17$\%, BP-LDA $76.76\pm12.02$\% and Cov-LDA $5.69\pm3.95$\% (last row of Table~\ref{tab:triallevel_json}), i.e.\ lower attacker accuracy than EA + Multi-Adv for all four attackers at similar MI utility. The sanitizer leaves Cov-LDA at $99.77$\%, whereas independent noise suppresses it to $5.69\pm3.95$\%. BP-LDA remains the worst-case attacker under noise and varied with the per-seed nMSE target (66.5\% at nMSE 4.98, 73.8\% at nMSE 4.27, 90.0\% at nMSE 2.87); because seeds differ in both noise realization and target $\mathrm{nMSE}$, Table~\ref{tab:nmse_sweep} and Fig.~\ref{fig:noise_sweep} separate these factors via a controlled sweep at fixed $\mathrm{nMSE}$ budgets. Because MI utility barely changes relative to EA only ($79.77$\%), it should be interpreted cautiously.
 
-	% ==========================================================================
 	\begin{figure}[htbp]
 		\centering
 		\includegraphics[width=0.92\linewidth]{fig4_noise_sweep.png}
@@ -244,7 +246,8 @@ To test whether the persistence of \texttt{Cov-LDA} leakage is an artifact of ou
 		\centering
 		\caption{Band-limited Gaussian noise sweep across target $\mathrm{nMSE}$ budgets (3 seeds, $N=106$, \texttt{results/noise\_sweep\_band\_matched.json}).}
 		\label{tab:nmse_sweep}
-		\begin{tabular}{lccccc}
+		\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccc}
 			\toprule
 			Target nMSE & MI (\%) & EEGNet (\%) & Shallow (\%) & BP-LDA (\%) & Cov-LDA (\%) \\
 			\midrule
@@ -254,12 +257,11 @@ To test whether the persistence of \texttt{Cov-LDA} leakage is an artifact of ou
 			16 & 77.47$\pm$0.66 & 1.56$\pm$0.60 & 1.07$\pm$0.56 & 8.59$\pm$0.55 & 1.31$\pm$0.35 \\
 			\bottomrule
 		\end{tabular}
+\end{adjustbox}
 	\end{table}
  The full band-matched noise sweep across distortion budgets is summarized in Table~\ref{tab:nmse_sweep} and illustrated in Fig.~\ref{fig:noise_sweep}.
 
  To complement the scale-sensitive $\mathrm{nMSE}$ sweep, \texttt{results/pearson\_fidelity.json} records the theoretical Pearson correlation references $r = (1+\mathrm{nMSE})^{-1/2}$ ($0.8944$, $0.7071$, $0.4472$, and $0.2425$ for $\mathrm{nMSE} \in \{0.25, 1, 4, 16\}$).
-
-
 
 \subsection{Covariance Geometry and Distortion Mechanism}\label{sec:cov_geom_results}
 To probe the mechanism behind the persistence of Cov-LDA accuracy directly, we trained and cached canonical 3-seed \texttt{ResidualSanitizer} checkpoints ($\lambda=2.0$, $\mu=0.1$, final epoch~60) on the identical matched trial-level split (\texttt{test\_idx\_hash=de3f2769769548a4}, passing the tight $\pm 0.2$~pp deterministic sanity gate: Raw BP-LDA $99.56\%$, EA Cov-LDA $96.59\%$). Full post-hoc re-auditing of these cached checkpoints gave results consistent with the original 3-seed audit (EEGNet $13.96\%$, ShallowConvNet $40.35\%$, Cov-LDA $99.77\%$, $\mathrm{nMSE}=4.04\pm1.07$ there), although the retrained sanitizers are not bit-identical to the originals: MI utility $79.11\pm0.40\%$, EEGNet $12.45\pm4.02\%$, ShallowConvNet $34.60\pm9.02\%$, BP-LDA $98.27\pm2.17\%$, Cov-LDA $99.66\pm0.15\%$, and worst-case identification $99.71\pm0.08\%$ at $\mathrm{nMSE}_{\text{global}} = 3.33\pm0.73$ ($\overline{\mathrm{nMSE}}_i = 3.36\pm0.77$).
@@ -277,7 +279,8 @@ Table~\ref{tab:cov_geometry} and Fig.~\ref{fig:cov_geometry} summarize the held-
 \label{tab:cov_geometry}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\noindent\resizebox{\linewidth}{!}{%
+\noindent\resizebox{\linewidth}{!}{
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lccccccc}
 \toprule
 \textbf{Condition} & $\mathbf{nMSE}_{\text{glob}}$ & \textbf{Pearson $r$} & \textbf{Log-E Ratio} & \textbf{LDA Ratio} & \textbf{LDA Sil.} & \textbf{1-NN (\%)} & \textbf{Cov-LDA (\%)} \\
@@ -292,6 +295,7 @@ Band Noise ($\mathrm{nMSE}=4$) & $4.00$ & $0.447^*$ & $1.009\pm0.000$ & $1.010\p
 Band Noise ($\mathrm{nMSE}=16$) & $16.00$ & $0.243^*$ & $1.006\pm0.000$ & $1.002\pm0.000$ & $-0.050\pm0.001$ & $1.62\pm0.41$ & $1.18\pm0.19$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 }
 \\[0.3em]
 \scriptsize $^*$Theoretical independent-noise reference $r=(1+\mathrm{nMSE})^{-1/2}$; all other $r$ values are empirical per-trial means on the test split.
@@ -303,8 +307,6 @@ Band Noise ($\mathrm{nMSE}=16$) & $16.00$ & $0.243^*$ & $1.006\pm0.000$ & $1.002
 \caption{Held-out test-split Log-Euclidean covariance geometry ($N=106$, 3 seeds). Top row (a--c): intra- vs.\ inter-subject Log-Euclidean distance densities for EA Only, EA + Multi-Adv (seed~42), and global-matched band-limited noise (seed~42). Bottom row: (d) out-of-sample shrinkage-LDA inter/intra separation ratio and (e) scale-invariant Cov-LDA test accuracy across all baselines, the matched-nMSE gain control, matched global/per-trial noise, and fixed-nMSE anchors.}
 \label{fig:cov_geometry}
 \end{figure}
-
-
 
 \subsection{Adaptive and Multi-Trial Attackers}\label{sec:adaptive_results}
 Table~\ref{tab:adaptive_attackers} and Figure~\ref{fig:adaptive_attackers} summarize the three-seed adaptive audit. On \texttt{EA + Multi-Adv}, band-pass adaptation (\texttt{bp\_8\_30}) triples \texttt{EEGNet} accuracy from $12.64 \pm 4.05\%$ to $37.88 \pm 3.92\%$, while \texttt{FB-Cov-LDA} reaches $100.00 \pm 0.00\%$ on single trials. Under oracle-linked $K=10$ fusion, even neural attackers recover $50.33 \pm 10.14\%$ (\texttt{EEGNet}) and $88.44 \pm 6.64\%$ (\texttt{ShallowConvNet}). On \texttt{Matched Noise}, single-trial \texttt{FB-Cov-LDA} raises covariance identification nearly five-fold over standard \texttt{Cov-LDA} ($7.75 \pm 2.08\%$ to $38.13 \pm 15.08\%$), and $K=10$ fusion pushes \texttt{BP-LDA} to $99.94 \pm 0.11\%$ and \texttt{FB-Cov-LDA} to $93.57 \pm 7.63\%$. Even at the severe fixed-noise anchor ($\mathrm{nMSE}=16$), where single-trial \texttt{BP-LDA} drops to $8.48 \pm 0.59\%$, $K=10$ fusion still recovers $49.78 \pm 0.76\%$, whereas \texttt{FB-Cov-LDA} remains suppressed at $5.02 \pm 0.56\%$.
@@ -331,14 +333,14 @@ Table~\ref{tab:loss_ablation} and Figure~\ref{fig:loss_ablation} report the 27-r
 \end{figure*}
 
 	\section{Discussion}
-	% ==========================================================================
 	Our audit exposes a pronounced \emph{cross-architecture evaluation gap} in EEG privacy sanitization (summarized in Table~\ref{tab:gap_summary}). While multi-adversarial GRL ($\lambda=2.0$) substantially reduces the accuracy of the neural attackers it was trained against—driving EEGNet down to $12.95\%$ (run-level) and $13.96\%$ (trial-level)—this apparent privacy gain completely fails to transfer to classical second-order attackers. Under both within-session protocols, Cov-LDA remains above $98.6\%$, demonstrating that neural-only privacy evaluations can severely overestimate real-world protection.
 	
 	\begin{table}[htbp]
 		\centering
 		\caption{Qualitative summary of the cross-architecture privacy evaluation gap across both within-session protocols ($N=106$).}
 		\label{tab:gap_summary}
-		\begin{tabular}{lccc}
+		\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccc}
 			\toprule
 			\textbf{Defense Condition} & \textbf{Neural Attackers} & \textbf{Classical Attackers} & \textbf{Worst-Case ID} \\
 			\midrule
@@ -347,6 +349,7 @@ Table~\ref{tab:loss_ablation} and Figure~\ref{fig:loss_ablation} report the 27-r
 			EA + Multi-Adv ($\lambda=2.0$) & Low ($13.0\text{--}40.4\%$) & Very High ($89.9\text{--}99.8\%$) & $98.67\text{--}99.79\%$ \\
 			\bottomrule
 		\end{tabular}
+\end{adjustbox}
 	\end{table}
 	
 	\textbf{Why EA Helps Transfer Learning Without Guaranteeing Privacy.} Euclidean Alignment was originally designed to reduce inter-subject covariate shift for cross-subject BCI transfer \cite{he2020transfer}. Our results confirm that EA indeed disrupts features exploited by convolutional decoders (halving standard single-trial EEGNet identification accuracy, though $8\text{--}30\,\mathrm{Hz}$ prefiltering restores it to $74.04\%$, near the raw baseline). However, EA only aligns each subject's \emph{mean} second-order spatial covariance matrix toward the identity; it does not equalize trial-to-trial covariance dispersion, frequency-specific spatial patterns, or higher-order statistical structure. Consequently, a regularized log-Euclidean classifier (Cov-LDA) can still separate 106 subjects with $>96.5\%$ accuracy after EA alone.
@@ -354,8 +357,6 @@ Table~\ref{tab:loss_ablation} and Figure~\ref{fig:loss_ablation} report the 27-r
 	\textbf{Why Multi-Adversarial GRL Fails to Transfer.} Adversarial training with GRL \cite{ganin2016domain, ozdenizci2020learning} optimizes the residual sanitizer only against the gradients of the coupled neural discriminators. The matched-noise control shows that the neural-attacker drop itself does not require learning: band-limited noise at the same global $\mathrm{nMSE}$ lowers EEGNet and ShallowConvNet to about $3$\% (versus $13.96$\% and $40.35$\% for the sanitizer) at similar MI utility, so low neural-attacker accuracy alone cannot distinguish learned sanitization from added energy. Our covariance-geometry audit (Table~\ref{tab:cov_geometry}, Fig.~\ref{fig:cov_geometry}) directly confirms what separates the sanitizer from noise: even though the sanitizer yields lower empirical waveform correlation ($r=0.392\pm0.018$) than matched noise ($r=0.484\pm0.038$), it acts as a deterministic input-dependent transform that preserves out-of-sample shrinkage-LDA cluster geometry (silhouette $+0.198\pm0.016$, matching \texttt{EA Only} at $+0.198$) and raises Cov-LDA to $99.66\pm0.15$\%. By contrast, isotropic band-limited noise---whether matched globally or per-trial---collapses silhouette below zero ($-0.052$ to $-0.074$) and drops Cov-LDA to $7.7$--$8.1$\%, while the equal-$\mathrm{nMSE}$ scalar gain control ($r=1.000$, Cov-LDA $96.61$\%) confirms that large $\mathrm{nMSE}$ alone does not remove identity information.
 
 	\textbf{Implications for Neuroprivacy Auditing.} From a practical BCI deployment perspective, our findings indicate that signal-level privacy defenses cannot be certified solely against neural adversaries—even when multiple neural architectures are combined during training. Credible neuroprivacy benchmarks should adopt \textbf{worst-case, cross-architecture auditing} that explicitly pairs deep neural attackers with classical spectral (BP-LDA) and second-order covariance (Cov-LDA) attackers, alongside signal-fidelity metrics ($\text{nMSE}$) to detect destructive over-perturbation.
-	% ==========================================================================
-	% === AUDIT-CHECKLIST:START ===
 \subsection{Recommended Auditing Checklist}
 \label{sec:checklist}
 Based on the cross-architecture evaluation gap observed in this audit, we suggest the following minimum checklist for evaluating EEG privacy defenses. It is a recommendation derived from our experiments, not a validated standard.
@@ -368,34 +369,24 @@ Based on the cross-architecture evaluation gap observed in this audit, we sugges
 	\item \textbf{Multi-seed reporting.} Report $\mathrm{mean}\pm\mathrm{SD}$ ($\mathrm{ddof}=1$) over several training seeds, mark deterministic attackers (SD $=0$), and note that the SD reflects training variability rather than uncertainty across subjects.
 	\item \textbf{Linkage and checkpoint provenance.} State explicitly whether multi-trial evaluations assume oracle session linkage, and label each table with its exact checkpoint set and $\mathrm{nMSE}$ target.
 \end{enumerate}
-% === AUDIT-CHECKLIST:END ===
 
 \section{Limitations}
-	% ==========================================================================
 	Several limitations should be noted. First, both audited protocols are \textbf{within-session} on a single dataset (PhysioNet EEGMMIDB); cross-session generalization across separate recording days remains untested. Second, our multi-seed evaluation uses three training seeds ($42, 123, 456$); the reported sample standard deviations therefore reflect training and initialization variability across runs rather than statistical uncertainty across the 106 subjects, and we refrain from formal hypothesis-testing claims. Third, our audit focused on one residual sanitizer family and two neural adversaries; future work should investigate explicitly covariance-aware or Riemannian-manifold privacy objectives. Fourth, while our Step~2 adaptive audit (Section~\ref{sec:adaptive_results}) extends evaluation to band-pass/PCA adaptation, filter-bank covariance, and oracle-linked multi-trial fusion, the multi-trial upper bounds assume known session linkage and the noise sweep was evaluated on the canonical trial-level split, and nMSE itself does not measure information loss (a $3\times$ gain gives $\mathrm{nMSE}=4$ without removing information); privacy--utility trade-offs should therefore be characterized by curves over nMSE rather than a single operating point.
 	
-	% ==========================================================================
 	\paragraph{Cross-Session Generalization and Manifold-Aware Defenses.}
 	Because the present audit is restricted to within-session splits, longitudinal stability of covariance-based brainprints across separate recording days remains untested; evaluating \text{Cov-LDA} under multi-session protocols is therefore an essential next step. Furthermore, given the persistent vulnerability of Euclidean-space sanitizers to second-order covariance leakage, future defenses should incorporate adversarial objectives defined directly on the Symmetric Positive Definite (SPD) Riemannian manifold---such as geodesic distance or log-Euclidean dispersion penalties---to explicitly neutralize subject-specific spatial covariance geometry.
 
 	\section{Conclusion}
-	% ==========================================================================
 	Neither of the audited candidate defenses (per-subject Euclidean Alignment or multi-adversarial GRL sanitization) reduced worst-case EEG subject identification below $98\%$ under either within-session protocol (whereas the non-learned matched-noise control lowered worst-case accuracy to $76.76\pm12.02\%$ via spectral BP-LDA, remaining far from privacy-safe). Privacy defenses trained against neural adversaries did not transfer to log-Euclidean covariance attackers. Consequently, rigorous cross-architecture auditing—explicitly including classical second-order attackers—is essential for credible neuroprivacy evaluation.
 	
-	% ========================================================================== Furthermore, our adaptive audit demonstrates that $8\text{--}30\,\mathrm{Hz}$ prefiltering, filter-bank covariance (\texttt{FB-Cov-LDA}), and oracle-linked $K=10$ session fusion expose substantial residual identity leakage across both learned sanitization and matched-noise controls. Across our 27-run loss-weight ablation, mean \texttt{Cov-LDA} never fell below $97.75\%$, confirming that tuning adversarial or fidelity weights alone cannot eliminate second-order covariance leakage in this residual sanitizer family.
 
 \section*{Funding}
-	% ==========================================================================
 	This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
 	
-	% ==========================================================================
 	\section*{Data Availability and Conflict of Interest}
-	% ==========================================================================
 	\textbf{Data Availability:} The PhysioNet EEGMMIDB dataset is publicly available via PhysioNet. Audit scripts, 3-seed JSON results, and publication figures are publicly available at \url{https://github.com/mohammadfekri100-svg/eg-brainprint-privacy-audit}.\\
 	\textbf{Conflict of Interest:} The authors declare no competing financial or personal interests.
 	
-	% ==========================================================================
-% ==========================================================================
 
 \section*{Declaration of generative AI and AI-assisted technologies in the writing process}
 During the preparation of this work, the author used generative AI tools solely to assist with code structuring, \LaTeX{} formatting, and language editing. After using these tools, the author reviewed, verified all mathematical derivations and experimental outputs, and edited the content as needed, taking full responsibility for the content of the published article.

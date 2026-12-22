@@ -4,7 +4,7 @@
 \setlength{\tabcolsep}{3pt}
 \caption{Three-seed loss ablation over adversarial weight $\lambda$ ($\mu=0.1$) and fidelity weight $\mu$ ($\lambda=2.0$) on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}, 27 runs; mean $\pm$ SD across seeds $\{42,123,456\}$). Across the entire $(\lambda,\mu)$ grid---including complete waveform collapse at $\mu=0$---mean Cov-LDA remains $\ge 97.75\%$. Reference point $(2.0, 0.1)^\dagger$ is taken from the Step~1 retrained checkpoints ($\mathrm{nMSE}=3.33\pm0.73$); $(2,0)$ exhibits heavy-tailed nMSE across seeds.}
 \label{tab:loss_ablation}
-\resizebox{\linewidth}{!}{%
+\resizebox{\linewidth}{!}{
 \begin{tabular}{lccccccccc}
 \toprule
 $(\lambda, \mu)$ & MI (\%) & EEGNet (\%) & Shallow (\%) & BP-LDA (\%) & Cov-LDA (\%) & nMSE & $r$ & $\mathrm{LDA}_r$ & 1-NN (\%) \\
