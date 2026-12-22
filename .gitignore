@@ -8,3 +8,17 @@ __pycache__/
 *.fls
 *.log
 *.out
+
+# LaTeX build artifacts & Python/macOS cache
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+**/__pycache__/
+*.pyc
+.DS_Store
