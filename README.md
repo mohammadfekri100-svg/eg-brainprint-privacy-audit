@@ -145,3 +145,15 @@ Audited on the exact canonical matched trial-level split (`N=106`, `2769/396/158
 | `(2.0, 5.0)` | 80.50 | 30.66 | 70.12 | 99.92 | 99.28 | 0.207 | 0.891 | 2.124 | 0.283 | 73.34 |
 
 **Key takeaway:** Even under complete waveform collapse ($\mu=0$, $\mathrm{nMSE}=9372.5$, $r=-0.002$) where neural attackers drop to $5.50\text{--}6.97\%$, `Cov-LDA` remains at $98.29\%$ (and $\ge 97.75\%$ across the entire grid).
+
+### Step 2: Adaptive & Multi-Trial Attackers (3 Seeds)
+
+3-seed audit on the canonical 106-subject split (`hash=de3f2769769548a4`), aggregated in `results/adaptive_attackers_canonical.json` (with per-seed records in `results/adaptive_units/`) and plotted in `figures/fig6_adaptive_attackers.pdf`. Preprocessing (`bp_8_30`, `pca32`) and filter-bank (`FB-Cov-LDA`) are fit on `tr` only. Multi-trial fusion ($K=10$) and `CovAvg-LDA` represent **oracle-linked session upper bounds** (assuming the adversary knows which test trials belong to the same session/subject). Values are `mean ± SD` across seeds `{42, 123, 456}`.
+
+| Condition | Std EEGNet | `bp_8_30` EEGNet | $K=10$ EEGNet | $K=10$ Shallow | Std BP-LDA | $K=10$ BP-LDA | Std Cov-LDA | FB-Cov-LDA ($K=1$) | $K=10$ FB-Cov |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **EA Only** | 33.04 ± 8.65 | 74.04 ± 4.30 | 81.89 ± 7.57 | 99.40 ± 0.60 | 100.00 ± 0.00 | 100.00 ± 0.00 | 96.59 ± 0.00 | 100.00 ± 0.00 | 100.00 ± 0.00 |
+| **EA + Multi-Adv** | 12.64 ± 4.05 | 37.88 ± 3.92 | 50.33 ± 10.14 | 88.44 ± 6.64 | 98.27 ± 2.17 | 100.00 ± 0.00 | 99.66 ± 0.15 | 100.00 ± 0.00 | 100.00 ± 0.00 |
+| **Matched Noise** | 3.35 ± 1.20 | 1.05 ± 0.42 | 12.75 ± 3.30 | 15.54 ± 1.52 | 85.43 ± 8.28 | 99.94 ± 0.11 | 7.75 ± 2.08 | 38.13 ± 15.08 | 93.57 ± 7.63 |
+| **Noise (nMSE=4)** | — | — | — | — | 77.41 ± 0.58 | 99.95 ± 0.07 | 5.18 ± 0.32 | 22.36 ± 1.13 | 86.18 ± 1.43 |
+| **Noise (nMSE=16)** | — | — | — | — | 8.48 ± 0.59 | 49.78 ± 0.76 | 1.35 ± 0.19 | 2.02 ± 0.55 | 5.02 ± 0.56 |

@@ -1,0 +1,275 @@
+{
+  "seed": 456,
+  "test_idx_hash": "de3f2769769548a4",
+  "elapsed_sec": 3119.9,
+  "distortion_san_te": {
+    "nmse_global": 2.8546,
+    "nmse_per_trial": 2.8604,
+    "pearson_r_trial": 0.4082,
+    "x_out_std": 1.8805
+  },
+  "ea_only": {
+    "standard": {
+      "id_bp_lda": 100.0,
+      "id_cov_lda": 96.59,
+      "id_eegnet": 43.02,
+      "id_shallow": 90.15
+    },
+    "bp_8_30": {
+      "id_bp_lda": 99.94,
+      "id_cov_lda": 100.0,
+      "id_eegnet": 69.36,
+      "id_shallow": 89.39
+    },
+    "pca32": {
+      "id_bp_lda": 98.99,
+      "id_cov_lda": 74.23,
+      "id_eegnet": 55.65,
+      "id_shallow": 88.76
+    },
+    "fb_cov_lda": {
+      "id_fb_cov_lda": 100.0
+    },
+    "covavg_lda": {
+      "CovAvg_K3": 95.77,
+      "CovAvg_K5": 95.13
+    },
+    "multitrial_fusion": {
+      "bp_lda": {
+        "K1": 100.0,
+        "K3": 100.0,
+        "K5": 100.0,
+        "K10": 100.0
+      },
+      "cov_lda": {
+        "K1": 96.59,
+        "K3": 99.43,
+        "K5": 99.77,
+        "K10": 100.0
+      },
+      "eegnet": {
+        "K1": 43.02,
+        "K3": 70.87,
+        "K5": 81.55,
+        "K10": 90.62
+      },
+      "shallow": {
+        "K1": 90.15,
+        "K3": 99.34,
+        "K5": 99.38,
+        "K10": 99.47
+      },
+      "fb_cov_lda": {
+        "K1": 100.0,
+        "K3": 100.0,
+        "K5": 100.0,
+        "K10": 100.0
+      }
+    },
+    "adaptive_single_worst": 100.0
+  },
+  "ea_multiadv": {
+    "standard": {
+      "id_bp_lda": 99.62,
+      "id_cov_lda": 99.49,
+      "id_eegnet": 17.25,
+      "id_shallow": 30.13
+    },
+    "bp_8_30": {
+      "id_bp_lda": 99.49,
+      "id_cov_lda": 100.0,
+      "id_eegnet": 41.76,
+      "id_shallow": 43.27
+    },
+    "pca32": {
+      "id_bp_lda": 83.64,
+      "id_cov_lda": 87.43,
+      "id_eegnet": 10.17,
+      "id_shallow": 25.71
+    },
+    "fb_cov_lda": {
+      "id_fb_cov_lda": 100.0
+    },
+    "covavg_lda": {
+      "CovAvg_K3": 100.0,
+      "CovAvg_K5": 100.0
+    },
+    "multitrial_fusion": {
+      "bp_lda": {
+        "K1": 99.62,
+        "K3": 100.0,
+        "K5": 100.0,
+        "K10": 100.0
+      },
+      "cov_lda": {
+        "K1": 99.49,
+        "K3": 99.96,
+        "K5": 100.0,
+        "K10": 100.0
+      },
+      "eegnet": {
+        "K1": 17.25,
+        "K3": 33.72,
+        "K5": 45.42,
+        "K10": 61.89
+      },
+      "shallow": {
+        "K1": 30.13,
+        "K3": 62.0,
+        "K5": 74.96,
+        "K10": 87.06
+      },
+      "fb_cov_lda": {
+        "K1": 100.0,
+        "K3": 100.0,
+        "K5": 100.0,
+        "K10": 100.0
+      }
+    },
+    "adaptive_single_worst": 100.0
+  },
+  "matched_noise": {
+    "standard": {
+      "id_bp_lda": 90.15,
+      "id_cov_lda": 9.22,
+      "id_eegnet": 4.36,
+      "id_shallow": 3.22
+    },
+    "bp_8_30": {
+      "id_bp_lda": 42.83,
+      "id_cov_lda": 19.08,
+      "id_eegnet": 0.95,
+      "id_shallow": 1.9
+    },
+    "pca32": {
+      "id_bp_lda": 12.44,
+      "id_cov_lda": 5.18,
+      "id_eegnet": 4.74,
+      "id_shallow": 3.47
+    },
+    "fb_cov_lda": {
+      "id_fb_cov_lda": 48.01
+    },
+    "covavg_lda": {
+      "CovAvg_K3": 7.32,
+      "CovAvg_K5": 8.64
+    },
+    "multitrial_fusion": {
+      "bp_lda": {
+        "K1": 90.15,
+        "K3": 99.25,
+        "K5": 99.89,
+        "K10": 100.0
+      },
+      "cov_lda": {
+        "K1": 9.22,
+        "K3": 17.72,
+        "K5": 23.96,
+        "K10": 34.91
+      },
+      "eegnet": {
+        "K1": 4.36,
+        "K3": 7.6,
+        "K5": 10.28,
+        "K10": 15.4
+      },
+      "shallow": {
+        "K1": 3.22,
+        "K3": 6.53,
+        "K5": 8.7,
+        "K10": 15.17
+      },
+      "fb_cov_lda": {
+        "K1": 48.01,
+        "K3": 85.4,
+        "K5": 94.0,
+        "K10": 98.3
+      }
+    },
+    "adaptive_single_worst": 90.15
+  },
+  "noise_nmse4": {
+    "standard": {
+      "id_bp_lda": 76.75,
+      "id_cov_lda": 4.86
+    },
+    "bp_8_30": {
+      "id_bp_lda": 22.24,
+      "id_cov_lda": 7.83
+    },
+    "pca32": {
+      "id_bp_lda": 8.59,
+      "id_cov_lda": 2.27
+    },
+    "fb_cov_lda": {
+      "id_fb_cov_lda": 21.98
+    },
+    "covavg_lda": {
+      "CovAvg_K3": 3.19,
+      "CovAvg_K5": 4.0
+    },
+    "multitrial_fusion": {
+      "bp_lda": {
+        "K1": 76.75,
+        "K3": 97.4,
+        "K5": 99.43,
+        "K10": 99.87
+      },
+      "cov_lda": {
+        "K1": 4.86,
+        "K3": 8.23,
+        "K5": 10.3,
+        "K10": 15.17
+      },
+      "fb_cov_lda": {
+        "K1": 21.98,
+        "K3": 53.89,
+        "K5": 71.38,
+        "K10": 87.42
+      }
+    },
+    "adaptive_single_worst": 76.75
+  },
+  "noise_nmse16": {
+    "standard": {
+      "id_bp_lda": 8.65,
+      "id_cov_lda": 1.14
+    },
+    "bp_8_30": {
+      "id_bp_lda": 2.34,
+      "id_cov_lda": 1.26
+    },
+    "pca32": {
+      "id_bp_lda": 2.46,
+      "id_cov_lda": 0.88
+    },
+    "fb_cov_lda": {
+      "id_fb_cov_lda": 2.34
+    },
+    "covavg_lda": {
+      "CovAvg_K3": 1.04,
+      "CovAvg_K5": 1.4
+    },
+    "multitrial_fusion": {
+      "bp_lda": {
+        "K1": 8.65,
+        "K3": 20.83,
+        "K5": 30.53,
+        "K10": 49.7
+      },
+      "cov_lda": {
+        "K1": 1.14,
+        "K3": 1.51,
+        "K5": 2.13,
+        "K10": 1.91
+      },
+      "fb_cov_lda": {
+        "K1": 2.34,
+        "K3": 3.77,
+        "K5": 4.15,
+        "K10": 5.66
+      }
+    },
+    "adaptive_single_worst": 8.65
+  }
+}
