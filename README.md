@@ -95,7 +95,7 @@ Verified on the exact canonical dataset (`N=106`, 4,748 trials, split `2769/396/
 | **EA + Multi-Adv (λ=2.0)** | 4.04 ± 1.07 | 78.84 ± 0.83 | 13.96 ± 4.35 | 40.35 ± 7.17 | 97.64 ± 1.83 | 99.77 ± 0.13 | **99.79 ± 0.10** |
 | **EA + Band-Limited Noise (Matched nMSE)** | 4.04 ± 1.07 | **79.41 ± 0.70** | **3.35 ± 1.16** | **3.20 ± 1.17** | **76.76 ± 12.02** | **5.69 ± 3.95** | **76.76 ± 12.02** |
 
-* **Key Finding:** At the exact same `nMSE` distortion budget, unstructured band-limited Gaussian noise strictly dominates `EA + Multi-Adv (λ=2.0)` on both MI utility and all four attackers, confirming that the neural sanitizer's `Cov-LDA` rebound (`99.77%` vs `5.69%`) is consistent with structured spatial distortion. Even under this noise, spectral `BP-LDA` still recovers **76.76 ± 12.02%** subject identity.
+* **Key Finding:** At the matched `nMSE` distortion budget, unstructured band-limited Gaussian noise outperforms `EA + Multi-Adv (λ=2.0)` against all four standard single-trial attackers at comparable MI utility, supporting the conclusion that the neural sanitizer's `Cov-LDA` persistence (`99.77%` vs `5.69%`) stems from structured spatial distortion. (As shown in Step 2 below, oracle-linked multi-trial fusion still recovers `≥99.9%` `BP-LDA` under matched noise.) Even under this noise, spectral `BP-LDA` still recovers **76.76 ± 12.02%** subject identity.
 
 
 ---
@@ -118,7 +118,7 @@ Audited on the exact canonical matched trial-level split (`N=106`, `2769/396/158
 *\*Theoretical independent-noise reference `r = (1 + nMSE)^(-1/2)`; all other `r` values are empirical test-split per-trial means.*
 
 - **3-Seed Post-Hoc Verification of Cached Checkpoints:** `MI = 79.11 ± 0.40%`, `EEGNet = 12.45 ± 4.02%`, `ShallowConvNet = 34.60 ± 9.02%`, `BP-LDA = 98.27 ± 2.17%`, `Cov-LDA = 99.66 ± 0.15%`, `Worst-Case = 99.71 ± 0.08%` (`nmse_global = 3.33 ± 0.73`, `nmse_per_trial = 3.36 ± 0.77`).
-- **Mechanism Proven:** Despite lower linear waveform correlation (`r = 0.392`) than matched noise (`r = 0.484`), the learned sanitizer preserves `EA Only` shrinkage-LDA cluster separation (`+0.198` silhouette) and pushes `Cov-LDA` to `99.66%`, whereas both global- and per-trial-matched noise collapse silhouette below zero (`-0.052` / `-0.074`) and `Cov-LDA` to `7.7–8.1%`. Meanwhile, the equal-`nMSE` gain control (`r = 1.000`, `Cov-LDA = 96.61%`) proves that large `nMSE` does not imply information loss.
+- **Mechanism Supported:** Despite lower linear waveform correlation (`r = 0.392`) than matched noise (`r = 0.484`), the learned sanitizer preserves `EA Only` shrinkage-LDA cluster separation (`+0.198` silhouette) and pushes `Cov-LDA` to `99.66%`, whereas both global- and per-trial-matched noise collapse silhouette below zero (`-0.052` / `-0.074`) and `Cov-LDA` to `7.7–8.1%`. Meanwhile, the equal-`nMSE` gain control (`r = 1.000`, `Cov-LDA = 96.61%`) demonstrates that large `nMSE` does not imply information loss.
 - **Reproduce:** `python scripts/journal_core.py --seeds 42 123 456 --posthoc-seeds 42 123 456`
 
 ![Log-Euclidean Covariance Geometry Audit](figures/fig5_cov_geometry.png)

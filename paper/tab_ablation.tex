@@ -1,8 +1,10 @@
 \begin{table*}[t]
 \centering
-\caption{Three-seed loss ablation over adversarial weight $\lambda$ ($\mu=0.1$) and fidelity weight $\mu$ ($\lambda=2.0$) on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}, 27 runs; mean $\pm$ SD across seeds $\{42,123,456\}$). Across the entire $(\lambda,\mu)$ grid---including complete waveform collapse at $\mu=0$---Cov-LDA remains $\ge 97.75\%$.}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Three-seed loss ablation over adversarial weight $\lambda$ ($\mu=0.1$) and fidelity weight $\mu$ ($\lambda=2.0$) on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}, 27 runs; mean $\pm$ SD across seeds $\{42,123,456\}$). Across the entire $(\lambda,\mu)$ grid---including complete waveform collapse at $\mu=0$---mean Cov-LDA remains $\ge 97.75\%$. Reference point $(2.0, 0.1)^\dagger$ is taken from the Step~1 retrained checkpoints ($\mathrm{nMSE}=3.33\pm0.73$); $(2,0)$ exhibits heavy-tailed nMSE across seeds.}
 \label{tab:loss_ablation}
-\resizebox{\textwidth}{!}{%
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccccc}
 \toprule
 $(\lambda, \mu)$ & MI (\%) & EEGNet (\%) & Shallow (\%) & BP-LDA (\%) & Cov-LDA (\%) & nMSE & $r$ & $\mathrm{LDA}_r$ & 1-NN (\%) \\
@@ -13,6 +15,9 @@ $(0.5,\,0.1)$ & $77.57 \pm 0.60$ & $17.31 \pm 2.66$ & $38.91 \pm 8.86$ & $99.81 
 $(1,\,0.1)$ & $79.41 \pm 0.23$ & $15.18 \pm 3.15$ & $37.80 \pm 6.37$ & $99.64 \pm 0.18$ & $99.79 \pm 0.03$ & $2.04 \pm 0.13$ & $0.458 \pm 0.005$ & $2.01 \pm 0.07$ & $62.16 \pm 1.51$ \\
 $(5,\,0.1)$ & $78.65 \pm 1.42$ & $12.15 \pm 2.29$ & $30.11 \pm 3.31$ & $86.06 \pm 3.26$ & $99.33 \pm 0.29$ & $11.48 \pm 1.82$ & $0.222 \pm 0.035$ & $1.80 \pm 0.04$ & $58.94 \pm 1.10$ \\
 $(10,\,0.1)$ & $78.33 \pm 1.33$ & $11.14 \pm 2.83$ & $26.51 \pm 9.12$ & $77.26 \pm 8.14$ & $99.20 \pm 0.22$ & $25.29 \pm 4.44$ & $0.159 \pm 0.015$ & $1.82 \pm 0.04$ & $56.06 \pm 1.45$ \\
+\midrule
+\multicolumn{10}{l}{\textit{Reference operating point (Step~1 checkpoints)}} \\
+$(2.0,\,0.1)^\dagger$ & $79.11 \pm 0.40$ & $12.45 \pm 4.02$ & $34.60 \pm 9.02$ & $98.27 \pm 2.17$ & $99.66 \pm 0.15$ & $3.33 \pm 0.73$ & $0.392 \pm 0.018$ & $1.98 \pm 0.07$ & $62.12 \pm 0.61$ \\
 \midrule
 \multicolumn{10}{l}{\textit{$\mu$-sweep ($\lambda = 2.0$)}} \\
 $(2,\,0)$ & $78.67 \pm 1.09$ & $6.97 \pm 1.14$ & $5.50 \pm 0.96$ & $94.08 \pm 6.95$ & $98.29 \pm 1.26$ & $9372.5 \pm 8717.3$ & $-0.002 \pm 0.007$ & $1.83 \pm 0.11$ & $48.54 \pm 7.07$ \\

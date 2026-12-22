@@ -1,8 +1,10 @@
 \begin{table*}[t]
 \centering
-\caption{Three-seed adaptive and multi-trial privacy audit on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}; mean $\pm$ SD across seeds $\{42,123,456\}$). Preprocessing (\texttt{bp\_8\_30}, \texttt{pca32}) and filter-bank (\texttt{FB-Cov-LDA}) are fit on \texttt{tr} only. Multi-trial fusion ($K=10$) represents an \emph{oracle-linked session upper bound} assuming the adversary knows which test trials belong to the same subject.}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Three-seed adaptive and multi-trial privacy audit on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}; mean $\pm$ SD across seeds $\{42,123,456\}$). Preprocessing (\texttt{bp\_8\_30}, \texttt{pca32}) and filter-bank (\texttt{FB-Cov-LDA}) are fit on \texttt{tr} only. Multi-trial fusion ($K=10$) represents an \emph{oracle-linked session upper bound} assuming the adversary knows which test trials belong to the same subject. Uses retrained 3-seed sanitizer checkpoints ($\mathrm{nMSE}=3.33\pm0.73$); ``--'' indicates neural attackers not run on fixed-nMSE anchors.}
 \label{tab:adaptive_attackers}
-\resizebox{\textwidth}{!}{%
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccccc}
 \toprule
 Condition & Std EEGNet & \texttt{bp\_8\_30} EEGNet & $K{=}10$ EEGNet & $K{=}10$ Shallow & Std BP-LDA & $K{=}10$ BP-LDA & Std Cov-LDA & FB-Cov ($K{=}1$) & $K{=}10$ FB-Cov \\

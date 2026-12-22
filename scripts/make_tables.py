@@ -39,7 +39,7 @@ cols_s2 = [
 lines_s2 = [
     r"\begin{table*}[t]",
     r"\centering",
-    r"\caption{Three-seed adaptive and multi-trial privacy audit on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}; mean $\pm$ SD across seeds $\{42,123,456\}$). Preprocessing (\texttt{bp\_8\_30}, \texttt{pca32}) and filter-bank (\texttt{FB-Cov-LDA}) are fit on \texttt{tr} only. Multi-trial fusion ($K=10$) represents an \emph{oracle-linked session upper bound} assuming the adversary knows which test trials belong to the same subject.}",
+    r"\caption{Three-seed adaptive and multi-trial privacy audit on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}; mean $\pm$ SD across seeds $\{42,123,456\}$). Preprocessing (\texttt{bp\_8\_30}, \texttt{pca32}) and filter-bank (\texttt{FB-Cov-LDA}) are fit on \texttt{tr} only. Multi-trial fusion ($K=10$) represents an \emph{oracle-linked session upper bound} assuming the adversary knows which test trials belong to the same subject. Uses retrained 3-seed sanitizer checkpoints ($\mathrm{nMSE}=3.33\pm0.73$); ``--'' indicates neural attackers not run on fixed-nMSE anchors.}",
     r"\label{tab:adaptive_attackers}",
     r"\resizebox{\textwidth}{!}{%",
     r"\begin{tabular}{lccccccccc}",
@@ -85,7 +85,7 @@ def ab_row(k):
 lines_s3 = [
     r"\begin{table*}[t]",
     r"\centering",
-    r"\caption{Three-seed loss ablation over adversarial weight $\lambda$ ($\mu=0.1$) and fidelity weight $\mu$ ($\lambda=2.0$) on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}, 27 runs; mean $\pm$ SD across seeds $\{42,123,456\}$). Across the entire $(\lambda,\mu)$ grid---including complete waveform collapse at $\mu=0$---Cov-LDA remains $\ge 97.75\%$.}",
+    r"\caption{Three-seed loss ablation over adversarial weight $\lambda$ ($\mu=0.1$) and fidelity weight $\mu$ ($\lambda=2.0$) on the canonical 106-subject split (\texttt{hash=de3f2769769548a4}, 27 runs; mean $\pm$ SD across seeds $\{42,123,456\}$). Across the entire $(\lambda,\mu)$ grid---including complete waveform collapse at $\mu=0$---mean Cov-LDA remains $\ge 97.75\%$. Reference point $(2.0, 0.1)^\dagger$ is taken from the Step~1 retrained checkpoints ($\mathrm{nMSE}=3.33\pm0.73$); $(2,0)$ exhibits heavy-tailed nMSE across seeds.}",
     r"\label{tab:loss_ablation}",
     r"\resizebox{\textwidth}{!}{%",
     r"\begin{tabular}{lccccccccc}",
@@ -96,7 +96,11 @@ lines_s3 = [
 ]
 for k in lam_keys:
     lines_s3.append(ab_row(k))
+ref_row = r"$(2.0,\,0.1)^\dagger$ & $79.11 \pm 0.40$ & $12.45 \pm 4.02$ & $34.60 \pm 9.02$ & $98.27 \pm 2.17$ & $99.66 \pm 0.15$ & $3.33 \pm 0.73$ & $0.392 \pm 0.018$ & $1.98 \pm 0.07$ & $62.12 \pm 0.61$ \\"
 lines_s3 += [
+    r"\midrule",
+    r"\multicolumn{10}{l}{\textit{Reference operating point (Step~1 checkpoints)}} \\",
+    ref_row,
     r"\midrule",
     r"\multicolumn{10}{l}{\textit{$\mu$-sweep ($\lambda = 2.0$)}} \\",
 ]
