@@ -1,0 +1,5 @@
+- Multi-adversarial EEG sanitization suppresses neural attackers but leaves Cov-LDA >99%.
+- Log-Euclidean geometry shows learned sanitization preserves LDA-space subject clusters.
+- Adaptive 8-30 Hz prefiltering and FB-Cov-LDA expose residual leakage across defenses.
+- Oracle-linked K=10 fusion recovers >99.9% BP-LDA identity even under matched noise.
+- Across a 27-run (lambda, mu) ablation, mean Cov-LDA never drops below 97.75%.
