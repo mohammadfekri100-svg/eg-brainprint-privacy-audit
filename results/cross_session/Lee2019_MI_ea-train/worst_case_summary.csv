@@ -1,0 +1,5 @@
+condition,mi_within_mean,mi_within_sd,mi_cross_mean,mi_cross_sd,wc_id_within_mean,wc_id_within_sd,wc_id_cross_mean,wc_id_cross_sd
+raw,76.14,0.84,74.42,0.81,100.00,0.00,72.20,0.61
+ea,78.04,1.95,69.76,1.41,99.82,0.02,98.48,0.18
+ea_san,77.55,0.45,66.73,1.28,99.31,0.11,71.90,0.74
+ea_noise,61.94,1.42,58.93,0.93,92.49,0.67,30.62,0.97

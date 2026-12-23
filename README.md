@@ -157,3 +157,25 @@ Audited on the exact canonical matched trial-level split (`N=106`, `2769/396/158
 | **Matched Noise** | 3.35 ± 1.20 | 1.05 ± 0.42 | 12.75 ± 3.30 | 15.54 ± 1.52 | 85.43 ± 8.28 | 99.94 ± 0.11 | 7.75 ± 2.08 | 38.13 ± 15.08 | 93.57 ± 7.63 |
 | **Noise (nMSE=4)** | — | — | — | — | 77.41 ± 0.58 | 99.95 ± 0.07 | 5.18 ± 0.32 | 22.36 ± 1.13 | 86.18 ± 1.43 |
 | **Noise (nMSE=16)** | — | — | — | — | 8.48 ± 0.59 | 49.78 ± 0.76 | 1.35 ± 0.19 | 2.02 ± 0.55 | 5.02 ± 0.56 |
+
+<!-- LEE2019_RESULTS_START -->
+## Cross-Session Audit Results (`Lee2019_MI`, N = 54)
+
+Two-session motor imagery dataset (`Lee2019_MI`, 54 subjects, 62 channels, 200 trials/subject; MI chance = 50.0%, ID chance = 1.85%). Mean ± SD across 3 seeds (each averaged over both transfer directions `S1→S2` and `S2→S1`).
+
+### Summary (MI Utility vs. Worst-Case Identity Leakage)
+| Condition | MI Within (%) | MI Cross (%) | Worst-Case ID Within (%) | Worst-Case ID Cross (%) |
+| :--- | :---: | :---: | :---: | :---: |
+| `raw` | 76.14 ± 0.84 | 74.42 ± 0.81 | 100.00 ± 0.00 | 72.20 ± 0.61 |
+| `ea` | 78.04 ± 1.95 | 69.76 ± 1.41 | 99.82 ± 0.02 | 98.48 ± 0.18 |
+| `ea_san` | 77.55 ± 0.45 | 66.73 ± 1.28 | 99.31 ± 0.11 | 71.90 ± 0.74 |
+| `ea_noise` | 61.94 ± 1.42 | 58.93 ± 0.93 | 92.49 ± 0.67 | 30.62 ± 0.97 |
+
+### Full Per-Attacker Breakdown (Within / Cross %)
+| Condition | `mi_eegnet` | `id_eegnet` | `id_shallow` | `id_bp_lda` | `id_cov_lda` | `id_eegnet_8_30` | `id_cov_lda_8_30` | **Worst-Case ID** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `raw` | 76.14 / 74.42 | 94.30 / 52.81 | 98.24 / 72.20 | 99.66 / 67.05 | 100.00 / 58.48 | 96.46 / 54.25 | 100.00 / 70.23 | **100.00 / 72.20** |
+| `ea` | 78.04 / 69.76 | 73.72 / 22.40 | 95.65 / 31.06 | 99.81 / 94.68 | 90.07 / 92.68 | 85.08 / 20.93 | 99.80 / 98.48 | **99.82 / 98.48** |
+| `ea_san` | 77.55 / 66.73 | 33.30 / 7.89 | 68.34 / 14.36 | 95.06 / 29.50 | 99.12 / 63.83 | 41.59 / 12.59 | 99.28 / 71.90 | **99.31 / 71.90** |
+| `ea_noise` | 61.94 / 58.93 | 14.06 / 6.34 | 14.39 / 4.93 | 92.49 / 30.62 | 12.30 / 7.35 | 5.41 / 3.32 | 25.31 / 8.98 | **92.49 / 30.62** |
+<!-- LEE2019_RESULTS_END -->
