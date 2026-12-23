@@ -5,6 +5,7 @@
 \usepackage{booktabs}
 \usepackage{adjustbox}
 \usepackage{multirow}
+\usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \usepackage{microtype}
 
@@ -385,8 +386,11 @@ Noise was matched to the sanitizer's distortion ($\mathrm{nMSE}_{\text{global}}=
 
 \begin{table}[t]
 \centering
-\caption{Provenance of sanitizer checkpoints and noise-control targets across EEGMMIDB audits ($n_{\text{seeds}}=3$, seeds $\{42, 123, 456\}$, fixed trial-level split $2769/396/1583$, $\lambda=2.0$, $\mu=0.1$, 60 epochs).}
+\small
+\setlength{\tabcolsep}{5pt}
+\caption{Provenance of sanitizer checkpoints and noise-control targets across EEGMMIDB audits ($n_{\text{seeds}}=3$, seeds $\{42,123,456\}$, split $2769/396/1583$, $\lambda=2.0$, $\mu=0.1$, 60 epochs).}
 \label{tab:checkpoint_provenance}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lcc}
 \toprule
 Attribute & Primary Trial-Level Audit & Geometry / Adaptive Audit \\
@@ -394,11 +398,12 @@ Attribute & Primary Trial-Level Audit & Geometry / Adaptive Audit \\
 Checkpoint set & Original & Retrained, cached (\texttt{final\_epoch}) \\
 Post-hoc NN selection & \texttt{best\_val\_acc} & \texttt{best\_val\_acc} \\
 \texttt{cudnn\_deterministic} & -- & \texttt{False} \\
-Sanitizer global $\mathrm{nMSE}$ & $4.04 \pm 1.07$ & $3.33 \pm 0.73$ (per-trial: $3.36 \pm 0.77$) \\
+Sanitizer global $\mathrm{nMSE}$ & $4.04 \pm 1.07$ & $3.33 \pm 0.73$ (pt: $3.36 \pm 0.77$) \\
 Sanitizer Cov-LDA (\%) & $99.77 \pm 0.13$ & $99.66 \pm 0.15$ \\
-Matched-noise Cov-LDA (\%) & $5.69 \pm 3.95$ & $8.11 \pm 2.53$ (per-trial: $7.67 \pm 2.76$) \\
+Matched-noise Cov-LDA (\%) & $5.69 \pm 3.95$ & $8.11 \pm 2.53$ (pt: $7.67 \pm 2.76$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \paragraph{Clarification of Noise-Control Results and Checkpoint Provenance.}
