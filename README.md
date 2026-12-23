@@ -179,3 +179,7 @@ Two-session motor imagery dataset (`Lee2019_MI`, 54 subjects, 62 channels, 200 t
 | `ea_san` | 77.55 / 66.73 | 33.30 / 7.89 | 68.34 / 14.36 | 95.06 / 29.50 | 99.12 / 63.83 | 41.59 / 12.59 | 99.28 / 71.90 | **99.31 / 71.90** |
 | `ea_noise` | 61.94 / 58.93 | 14.06 / 6.34 | 14.39 / 4.93 | 92.49 / 30.62 | 12.30 / 7.35 | 5.41 / 3.32 | 25.31 / 8.98 | **92.49 / 30.62** |
 <!-- LEE2019_RESULTS_END -->
+
+## Follow-up Work (Paper #2 — In Preparation)
+An independent follow-up study moving from empirical auditing to **geometry-aware SPD manifold defenses** for EEG brainprint privacy is currently under development in a separate repository:
+- **Repository:** [`eeg-riemannian-privacy`](https://github.com/mohammadfekri100-svg/eeg-riemannian-privacy)
