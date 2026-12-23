@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "experiment": "paper2_angleA_tangent_pilot",
+    "source_cache": "/content/drive/MyDrive/runlevel_cache.npz",
+    "split_seed": 42,
+    "pca_dim": 256,
+    "note": "Colab runtime disconnected before TanProj-MIprot-r96; all prior rows verified from stdout."
+  },
+  "status": "partial_runtime_disconnect",
+  "verdict": "No-Go for low-rank identity subspace removal on Raw tangent space",
+  "rows": [
+    {
+      "method": "Raw",
+      "mi_logcov_lda": 61.33922931143398,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "EA",
+      "mi_logcov_lda": 66.51926721415035,
+      "id_cov_lda": 96.58875552747946,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "TanProj-Plain-r16",
+      "rank": 16,
+      "protect_mi": false,
+      "mi_logcov_lda": 56.7909,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "TanProj-Plain-r32",
+      "rank": 32,
+      "protect_mi": false,
+      "mi_logcov_lda": 56.8541,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "TanProj-Plain-r64",
+      "rank": 64,
+      "protect_mi": false,
+      "mi_logcov_lda": 56.4119,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "TanProj-Plain-r96",
+      "rank": 96,
+      "protect_mi": false,
+      "mi_logcov_lda": 57.1068,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "TanProj-MIprot-r16",
+      "rank": 16,
+      "protect_mi": true,
+      "mi_logcov_lda": 54.3904,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "TanProj-MIprot-r32",
+      "rank": 32,
+      "protect_mi": true,
+      "mi_logcov_lda": 54.5799,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    },
+    {
+      "method": "TanProj-MIprot-r64",
+      "rank": 64,
+      "protect_mi": true,
+      "mi_logcov_lda": 55.0853,
+      "id_cov_lda": 100.0,
+      "id_fbcov_lda": 100.0
+    }
+  ]
+}
